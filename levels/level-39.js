@@ -1,0 +1,1 @@
+window.OS70_LEVELS=window.OS70_LEVELS||{};window.OS70_LEVELS[39]={"id":39,"title":"Две лампы","description":"Две независимые передачи, сигналы чередуются.","prompt":"Извлеки сигналы белой лампы; прочитай только их.","kind":"flash","code":"304","clue":"...-- / ----- / ....-","hash":"d874e4e4a5df21173b0f83e313151f813bea4f488686efe670ae47f87c177595"};

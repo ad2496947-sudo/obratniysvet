@@ -1,0 +1,1 @@
+window.OS70_LEVELS=window.OS70_LEVELS||{};window.OS70_LEVELS[54]={"id":54,"title":"Мёртвый терминал","description":"Три игры в одном автомате.","prompt":"Пройди лабиринт, исследуй Dead Sector и расшифруй табличку Lost Player. Собери три фрагмента.","kind":"arcade","hash":"f11e974ebf4b6ab691650a80cc5f1a94f3fd261044ad7bb6380d4126d982b093"};

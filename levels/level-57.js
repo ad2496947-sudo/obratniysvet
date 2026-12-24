@@ -1,0 +1,1 @@
+window.OS70_LEVELS=window.OS70_LEVELS||{};window.OS70_LEVELS[57]={"id":57,"title":"Подвал","description":"Шесть хранилищ, лампа, манекен, шины, груша и вещи.","prompt":"В последней секции найди клубень без отметки среди остальных. Нажми его.","kind":"basement"};

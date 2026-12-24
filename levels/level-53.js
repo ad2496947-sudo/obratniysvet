@@ -1,0 +1,1 @@
+window.OS70_LEVELS=window.OS70_LEVELS||{};window.OS70_LEVELS[53]={"id":53,"title":"Сломанное время","description":"Циферблат от 0 до 11.","prompt":"Запомни четыре остановки. Запиши их как символы системы счисления (10=A, 11=B).","kind":"clock","code":[10,3,0,7],"hash":"268f0ea91e0e5660e00231a525bf0b65cf033b9065ace20b7f0a8c99e630c9c5"};

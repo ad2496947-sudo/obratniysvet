@@ -1,0 +1,1 @@
+window.OS70_LEVELS=window.OS70_LEVELS||{};window.OS70_LEVELS[40]={"id":40,"title":"AES — рубеж второй","description":"Adventure and Encryption Standard. Расчётный ключ из четырёх предыдущих этапов.","prompt":"Введи секрет из 14 цифр: ответы 36–39 подряд (каждое число в исходной длине). Получи расшифрованный код.","kind":"aes","source":[36,37,38,39]};

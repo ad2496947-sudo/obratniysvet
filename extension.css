@@ -1,0 +1,45 @@
+body.os70{--bg:#061222;--ink:#dceeff;--sea:#82d8ff;background:radial-gradient(ellipse at top,#16345d 0%,#08172a 46%,#03050a 95%) fixed;color:#dceeff}
+body.os70[data-depth="deep"]{background:radial-gradient(ellipse at top,#102b53,#040b16 65%,#02040a) fixed}
+body.os70[data-depth="black"]{background:radial-gradient(ellipse at top,#111d32,#03060d 67%,#000) fixed}
+#osbody,.osextra{margin-block:1.2rem;background:#061329c7;border:1px solid #39678a;border-radius:4px;padding:clamp(10px,2.4vw,25px);overflow-wrap:anywhere}
+.osclue{white-space:pre-wrap;line-height:1.7;letter-spacing:.07em;padding:1rem;background:#050d19;color:#d2edff;border-left:3px solid #2990ce;overflow-wrap:anywhere}
+#osform{display:flex;flex-direction:column;gap:12px;margin-top:16px}
+#osform[hidden]{display:none}
+#osform input,.osextra input{display:block;width:100%;margin:7px 0}
+#osbody p,#osbody label{font-size:clamp(14px,1.8vw,17px)}
+#osbody button,#osbody a.osbutton,.osextra button{margin:5px;padding:10px 14px;cursor:pointer}
+#osbody select,.osextra select{max-width:100%;padding:8px;background:#102137;color:#e3f2ff;border:1px solid #527f9d}
+#osbody details{margin:8px 0}
+.oscard{padding:12px;margin:12px 0;background:#0b1c2c;border:1px solid #375271}
+.oswide{width:100%;display:block;max-height:630px;object-fit:contain}
+.osportrait{width:min(100%,520px);height:auto;display:block;margin:auto}
+.oscontrols{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;margin:10px 0}
+.ostable{border-collapse:collapse;width:100%;font-family:monospace}
+.ostable td,.ostable th{border:1px solid #355875;padding:10px;text-align:center}
+.ostv{display:flex;flex-direction:column;align-items:center;background:#000;padding:20px;gap:2px}
+.ostv div{display:flex;gap:2px}
+.ostv i{display:block;width:clamp(7px,3vw,20px);height:clamp(7px,3vw,20px)}
+.oslights{font-size:5em;text-align:center;letter-spacing:.4em;color:#30383e}
+.oschess{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;max-width:580px;margin:auto;border:3px solid #80c4ff}
+.oschess div{position:relative;display:grid;place-items:center;font-size:clamp(20px,7vw,46px);color:#aff7ff;font-family:serif}
+.oschess .light{background:#21537f}.oschess .dark{background:#061631}
+.oschess small{position:absolute;top:3px;left:4px;font:10px monospace;color:#85b7d9}
+.oshouse{display:block;width:100%;height:auto}
+.osclock{position:relative;aspect-ratio:1;width:min(380px,100%);border:2px solid #dbedff;border-radius:50%;margin:15px auto;background:#000}
+.osclock span{position:absolute;transform:translate(-50%,-50%);font:clamp(16px,4vw,30px) monospace}
+#clockhand{position:absolute;left:calc(50% - 2px);top:17%;height:33%;width:4px;background:#e6f4ff;transform-origin:50% 100%;transition:transform .28s}
+.osarcade{background:repeating-linear-gradient(0deg,#040b13,#040b13 3px,#122236 4px,#040b13 5px);border:4px double #6195bd;border-radius:15px;padding:20px;color:#c7e9f9}
+.oscorridor{min-height:180px;background:linear-gradient(135deg,#102338,#07101a);display:grid;place-items:center}
+.osdoor{font-size:3em;border:3px solid #547da3;padding:10px}
+.glyphsample{font-size:2em}
+.osglyph{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.osglyph button{font-size:clamp(24px,6vw,46px);background:#091e36;color:#b9ddfa;border:1px solid #496c92;min-height:52px}
+.ospotatoes{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;padding:10px;background:#18100d}
+.ospotatoes button{background:#a77944;color:#332118;border-radius:48% 42% 52% 40%;min-height:48px;position:relative;border:2px solid #6b492d!important;box-shadow:4px 8px 8px #000a}
+.ospotatoes .spot{position:absolute;top:45%;left:58%;width:3px;height:3px;border-radius:100%;background:#34251e}
+.oserror{color:#fb7185;background:#0a080c;padding:22px;border:1px solid #bd394c}
+.oserror h2{font-size:clamp(32px,8vw,88px);color:#fb7185;letter-spacing:.1em}
+.oserror pre{white-space:pre-wrap}
+.osextra h3{margin-top:0}
+.osextra canvas{display:block;width:min(100%,550px);image-rendering:pixelated;background:#000}
+@media (max-width:500px){#osbody{padding:10px}.ospotatoes{grid-template-columns:repeat(3,1fr)}.osglyph{grid-template-columns:repeat(3,1fr)}}

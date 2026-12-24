@@ -1,0 +1,1 @@
+window.OS70_LEVELS=window.OS70_LEVELS||{};window.OS70_LEVELS[52]={"id":52,"title":"Дом, который считает","description":"Домик с сеткой нулей и единиц.","prompt":"Читай по маршруту дверь — левое окно — правое окно — крыша, разделяя на четырёхбитные группы.","kind":"house","hash":"b9f981eeaf8b2eedda380ca152099a4e1661f4032e3732ffba70c75d865224f7"};

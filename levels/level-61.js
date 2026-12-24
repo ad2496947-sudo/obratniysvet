@@ -1,0 +1,1 @@
+window.OS70_LEVELS=window.OS70_LEVELS||{};window.OS70_LEVELS[61]={"id":61,"title":"Квантовая вахта","description":"Симуляция BB84, не реальная квантовая связь.","prompt":"Оставь только биты, для которых базы отправителя и получателя совпадают. Введи результат.","kind":"bb84","hash":"db757b73dcd501203e0148fb2ac8cb90c76be44c207d981bcc2dcf9c3c78d5d0"};
