@@ -69,20 +69,84 @@ function setup(n,d){
  case 'vault312':vault(n,d,1);break;
  case 'calls':{panel('<p>Контрольная строка SAS: <b>H7Q2</b></p>'+[['A','Q1W3','прямой','9153'],['B','H7Q2','обратный','2714'],['C','X8P9','обратный','8888'],['D','L6Z1','прямой','1342']].map(([i,s,dir,t])=>'<div class="oscard"><b>Звонок '+i+' / '+s+'</b><p>'+dir+': '+t+'</p></div>').join('')+audioFiles(d));break}
  case 'mona':mona(n,d);break;
- case 'final':panel(clue(d)+'<p class="tiny">Серверное подтверждение и Discord будут отдельной интеграцией; не размещай секреты в публичном репозитории.</p>');break;
+ case 'final':panel(clue(d)+'<button id="decode-final" type="button">Декодировать Base64</button><div id="decode-final-result" role="status"></div><p class="tiny">Серверное подтверждение и Discord будут отдельной интеграцией; не размещай секреты в публичном репозитории.</p>');q('decode-final').onclick=()=>{try{q('decode-final-result').textContent=atob(d.clue);q('osanswer').focus()}catch{q('decode-final-result').textContent='Ошибка чтения.'}};break;
  }
 }
 function arcade(n,d){
- panel('<div class="osarcade"><div class="eyebrow">DEAD TERMINAL / 1987</div><h3>三 / ТРИ СИГНАЛА</h3><div id="arcmsg"></div><div id="arcarea"></div></div>');
- const done={};let room=1;let sector=0;
- function main(){q('arcmsg').textContent='Фрагменты: '+Object.values(done).join(' · ');q('arcarea').innerHTML=buttons([['maze','Maze 100'],['sector','Dead Sector'],['lost','Lost Player']])}
- function maze(){q('arcarea').innerHTML='<h3>Комната '+room+' / 100</h3><p>Маршрут задне чисел: +9, +10, +9, +10. Начало 1.</p>'+buttons([['m9','+9'],['m10','+10'],['m1','+1'],['back','Назад']])}
- function sectorGame(){q('arcarea').innerHTML='<div class="oscorridor"><h3>DEAD SECTOR / '+sector+'</h3><div class="osdoor">▥</div></div><p>Над безопасными дверьми номера простых чисел: сначала 2, затем 3, затем 5.</p>'+buttons([['s2','Дверь 2'],['s3','Дверь 3'],['s4','Дверь 4'],['s5','Дверь 5'],['back','Назад']])}
- function lost(){q('arcarea').innerHTML='<h3>LOST PLAYER / Таблица</h3><p>Последние цифры очков игроков с одинаковой фамилией: прочти сверху вниз.</p><table class="ostable"><tr><td>LIN_A</td><td>182</td></tr><tr><td>FAX</td><td>553</td></tr><tr><td>LIN_B</td><td>674</td></tr></table><input id="lostinput" placeholder="Две цифры"><button data-choice="lostok">Проверить</button><button data-choice="back">Назад</button>'}
- let mIndex=0;
- q('arcarea').onclick=e=>{let v=e.target.closest('[data-choice]')?.dataset.choice;if(!v)return;if(v==='maze'){room=1;mIndex=0;maze()}else if(v==='sector'){sector=0;sectorGame()}else if(v==='lost'){lost()}else if(v==='back'){main()}else if(v.startsWith('m')){const a=+v.slice(1);if(a!==[9,10,9,10][mIndex]){room=1;mIndex=0;maze();return}room+=a;mIndex++;if(mIndex===4){done.maze='19';main()}else maze()}else if(v.startsWith('s')){const a=+v.slice(1);if(a!==[2,3,5][sector])sector=0;else sector++;if(sector===3){done.sector='87';main()}else sectorGame()}else if(v==='lostok'){if(q('lostinput').value.trim()==='24'){done.lost='24';main()}}};
- form(n,d,async a=>Object.keys(done).length===3&&norm(a)==='198724');main()
+ panel('<div class="osarcade"><div class="eyebrow">DEAD TERMINAL / 1987</div><h3>ТРИ КАРТРИДЖА</h3><div id="arcmsg"></div><div id="arcarea"></div></div><style>.arc-menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.arc-menu button{min-height:110px;text-align:left;background:#0d2441;color:#c0e8ff;border:1px solid #5891bc;padding:14px}.arc-maze{display:grid;grid-template-columns:repeat(10,1fr);aspect-ratio:1;max-width:530px;gap:0;margin:10px auto;background:#050b19;border:2px solid #87bddb}.arc-cell{box-sizing:border-box;min-width:0;display:grid;place-items:center;position:relative;font-size:clamp(10px,2.4vw,16px);color:#89cbfb;border:solid #4c87b3;border-width:0;line-height:1}.arc-cell.player{background:#42a8c6;color:#071622}.arc-cell.goal{background:#164f42;color:#b8ffe6}.arc-control{display:flex;justify-content:center;flex-wrap:wrap;gap:5px;margin:12px 0}.arc-control button{min-width:54px}.sector-screen{display:block;width:min(100%,640px);height:auto;image-rendering:pixelated;margin:auto;border:3px solid #6996b9}.sector-mini{white-space:pre;font:13px monospace;letter-spacing:3px;text-align:center;margin:10px 0}.arc-result{background:#12374b;padding:12px;color:#c1f5ff}.arc-record[aria-pressed=true]{background:#126079!important;color:white}.arc-record{width:100%;margin:1px!important;text-align:left;white-space:normal}</style>');
+ const saveState=st().configs[54]??={done:{},maze:null,mazePos:0,sectorPos:null};const done=saveState.done;
+ let active='menu', maze=saveState.maze, pos=saveState.mazePos, rotation=0, sx=1,sy=1,angle=0;
+ const area=()=>q('arcarea');
+ function finishPart(k,v){done[k]=v;ctx.save();main()}
+ function codes(){return ['maze','sector','lost'].map(k=>done[k]||'••').join(' · ')}
+ function main(){
+  active='menu';q('arcmsg').innerHTML='<p>Три фрагмента ключа: <b>'+codes()+'</b></p>';
+  area().innerHTML='<div class="arc-menu">'+[['maze','01 / MAZE 100','100 комнат. Найди выход.'],['sector','02 / DEAD SECTOR','Исследуй коридоры от первого лица.'],['lost','03 / LOST PLAYER','Найди записи пропавшего игрока.']].map(([k,t,u])=>'<button type="button" data-choice="'+k+'"><strong>'+t+'</strong><p>'+u+'</p><small>'+(done[k]?'Картридж завершён':'Запустить')+'</small></button>').join('')+'</div>';
+ }
+ function createMaze(){
+  const nodes=Array.from({length:100},()=>[1,1,1,1]),seen=new Set([0]),stack=[0],op=[2,3,0,1];
+  while(stack.length){let k=stack.at(-1),x=k%10,y=Math.floor(k/10),next=[[0,y>0?k-10:-1],[1,x<9?k+1:-1],[2,y<9?k+10:-1],[3,x>0?k-1:-1]].filter(([,v])=>v>=0&&!seen.has(v));if(!next.length){stack.pop();continue}let [dir,v]=next[rnd(next.length)];nodes[k][dir]=0;nodes[v][op[dir]]=0;seen.add(v);stack.push(v)}
+  return nodes
+ }
+ function showMaze(){
+  active='maze';if(!maze){maze=createMaze();saveState.maze=maze;saveState.mazePos=0;pos=0;ctx.save()}
+  area().innerHTML='<h3>MAZE 100 / Комната '+String(pos+1).padStart(3,'0')+'</h3><p>Дойди от 01 до 100. Стены блокируют переход; управление стрелками или кнопками.</p><div class="arc-maze" role="grid" aria-label="Лабиринт 10 на 10">'+maze.map((w,i)=>'<div role="gridcell" class="arc-cell '+(i===pos?'player ':'')+(i===99?'goal':'')+'" style="border-top-width:'+w[0]*2+'px;border-right-width:'+w[1]*2+'px;border-bottom-width:'+w[2]*2+'px;border-left-width:'+w[3]*2+'px" aria-label="Комната '+(i+1)+(i===pos?', игрок':'')+(i===99?', выход':'')+'">'+(i===pos?'◆':i===99?'✦':String(i+1).padStart(2,'0'))+'</div>').join('')+'</div><div class="arc-control">'+buttons([['mn','↑'],['mw','←'],['ms','↓'],['me','→'],['maze-reset','Начать заново'],['back','Меню']])+'</div><p id="mazeerror" role="status"></p>';
+ }
+ function mazeMove(dir){
+  if(maze[pos][dir]){q('mazeerror').textContent='Стена. Выбери другой проход.';return}
+  pos+=[-10,1,10,-1][dir];saveState.mazePos=pos;ctx.save();
+  if(pos===99){finishPart('maze','19');return}showMaze()
+ }
+ const sectorMap=[
+ '111111111',
+ '100000001',
+ '101110101',
+ '101000101',
+ '101010101',
+ '100010001',
+ '111011101',
+ '100000001',
+ '111111111'
+ ];
+ const goal=[7,7];
+ function cell(x,y){return sectorMap[y]?.[x]!=='0'}
+ function renderSector(){
+  active='sector';
+  area().innerHTML='<h3>DEAD SECTOR / ПОТЕРЯННЫЙ ОТСЕК</h3><p>Найди секретный терминал ⬡. Стрелки вверх/вниз — идти, влево/вправо — поворот. На телефоне доступны кнопки.</p><canvas id="sectorCanvas" class="sector-screen" width="360" height="230" aria-label="Коридор от первого лица"></canvas><div class="arc-control">'+buttons([['turnl','↶'],['forward','Вперёд'],['backward','Назад'],['turnr','↷'],['map','Карта'],['sector-reset','Сброс'],['back','Меню']])+'</div><p id="sectormsg" role="status">Координаты '+sx+':'+sy+'</p><div id="sectormap" class="sector-mini" hidden></div>';
+  const c=q('sectorCanvas'),x=c.getContext('2d');x.fillStyle='#061327';x.fillRect(0,0,360,115);x.fillStyle='#0c2434';x.fillRect(0,115,360,115);
+  let ox=sx+.5,oy=sy+.5;
+  for(let col=0;col<360;col+=3){
+   const a=angle+(col/360-.5)*Math.PI/2.5;
+   let dist=.025;while(dist<12&&!cell(Math.floor(ox+Math.cos(a)*dist),Math.floor(oy+Math.sin(a)*dist)))dist+=.035;
+   let h=Math.min(230,110/(dist*Math.cos(a-angle))),v=Math.max(16,Math.min(150,Math.floor(145/dist)));
+   x.fillStyle='rgb('+Math.floor(v*.35)+','+Math.floor(v*.7)+','+v+')';x.fillRect(col,115-h/2,3,h);
+  }
+  x.fillStyle='#71d9ff';x.fillRect(178,113,4,4);
+  if(sx===goal[0]&&sy===goal[1]){x.fillStyle='#a5ffe2';x.font='bold 20px monospace';x.fillText('TERMINAL 87',110,108);finishPart('sector','87')}
+ }
+ function sectorMove(delta){let nx=sx+Math.round(Math.cos(angle))*delta,ny=sy+Math.round(Math.sin(angle))*delta;if(cell(nx,ny)){q('sectormsg').textContent='Стена. Поверни.';return}sx=nx;sy=ny;renderSector()}
+ function lost(){
+  active='lost';const rows=[['ECHO','00310','03:11'],['LIN-A','9812','03:17'],['NORTH','6659','03:21'],['HARBOR','1295','03:22'],['FAR','5731','03:25'],['LIN-B','8304','03:17'],['ORBIT','7201','03:29'],['GHOST','9028','03:33'],['ZERO','2013','03:44'],['NIGHT','6067','03:49'],['SEA','1490','03:52'],['DUST','3458','03:59']];
+  area().innerHTML='<h3>LOST PLAYER / РЕКОРДЫ</h3><p>Станция обнаружила две записи одного потерянного позывного, сделанные в одно и то же время. Отметь обе и введи последние цифры очков сверху вниз.</p><div>'+rows.map(([a,b,c])=>'<button type="button" class="arc-record" data-choice="rec-'+a+'" aria-pressed="false">'+a.padEnd(8,' ')+' / '+b+' / '+c+'</button>').join('')+'</div><label>Две цифры<input id="lostinput" inputmode="numeric" maxlength="2"></label><button type="button" data-choice="lostok">Проверить записи</button><button type="button" data-choice="back">Меню</button><p id="lostmsg" role="status"></p>';
+ }
+ let selected=new Set();
+ area().onclick=e=>{
+  let b=e.target.closest('[data-choice]'),v=b?.dataset.choice;if(!v)return;
+  if(v==='maze'){showMaze()}else if(v==='sector'){sx=1;sy=1;angle=0;renderSector()}else if(v==='lost'){selected.clear();lost()}else if(v==='back'){main()}
+  else if(['mn','me','ms','mw'].includes(v)){mazeMove(['mn','me','ms','mw'].indexOf(v))}
+  else if(v==='maze-reset'){maze=createMaze();pos=0;saveState.maze=maze;saveState.mazePos=0;ctx.save();showMaze()}
+  else if(v==='turnl'||v==='turnr'){angle+=(v==='turnl'?-1:1)*Math.PI/2;renderSector()}
+  else if(v==='forward'||v==='backward'){sectorMove(v==='forward'?1:-1)}
+  else if(v==='sector-reset'){sx=1;sy=1;angle=0;renderSector()}
+  else if(v==='map'){const m=q('sectormap');m.hidden=!m.hidden;m.textContent=sectorMap.map((r,y)=>Array.from(r,(z,x)=>x===sx&&y===sy?'◆':x===goal[0]&&y===goal[1]?'⬡':z==='1'?'■':'·').join('')).join('\n')}
+  else if(v.startsWith('rec-')){const a=v.slice(4);if(selected.has(a))selected.delete(a);else selected.add(a);b.setAttribute('aria-pressed',String(selected.has(a)))}
+  else if(v==='lostok'){if(selected.size===2&&selected.has('LIN-A')&&selected.has('LIN-B')&&q('lostinput').value.trim()==='24')finishPart('lost','24');else q('lostmsg').textContent='Проверь время, позывной и последние цифры.'}
+ };
+ function onKey(e){if(!q('arcarea')||e.target?.tagName==='INPUT'||e.target?.tagName==='TEXTAREA'||e.target?.tagName==='SELECT')return;let k=e.key;if(active==='maze'&&['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].includes(k)){e.preventDefault();mazeMove(['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].indexOf(k))}else if(active==='sector'&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k)){e.preventDefault();if(k==='ArrowUp'||k==='ArrowDown')sectorMove(k==='ArrowUp'?1:-1);else{angle+=(k==='ArrowLeft'?-1:1)*Math.PI/2;renderSector()}}}
+ document.addEventListener('keydown',onKey);dispose=()=>document.removeEventListener('keydown',onKey);
+ form(n,d,async a=>Object.keys(done).length===3&&norm(a)===codes().replace(/\D/g,''));main()
 }
+
 function glyph(n,d){
  setFormVisible(false);
  const symbols=['𓀀','𓀉','𓀐','𓀛','𓀩','𓀳','𓀞','𓀡','𓀦','𓀫','𓀰','𓀿'];const target=[0,5,4,2,1,3];let picked=[];
@@ -103,16 +167,56 @@ function patience(n,d){
  q('osform').onsubmit=e=>{e.preventDefault();if(norm(q('osanswer').value)!=='ТИШИНА')return say('Попробуй ещё.');if(armed)return;armed=true;q('osform').hidden=true;q('wait58').textContent='Станция измеряет выдержку. Не касайся экрана.';let origin=Date.now();const tick=()=>{elapsed=Math.floor((Date.now()-origin)/1000);q('wait58').textContent='Выдержка: '+elapsed+' с';if(elapsed>=15){cleanup();complete(n,'15')}};timer=setInterval(tick,250);const reset=()=>{origin=Date.now();q('wait58').textContent='Попытка начата заново.'};function cleanup(){clearInterval(timer);document.removeEventListener('pointerdown',reset);document.removeEventListener('keydown',reset)}setTimeout(()=>{if(armed){document.addEventListener('pointerdown',reset);document.addEventListener('keydown',reset)}},50);dispose=()=>{armed=false;cleanup()}}
 }
 async function vault(n,d,modeCount){
- const owner=generation, num=1+rnd(312),mode=1+rnd(modeCount),code=''+(100000+rnd(900000));
- const candidates=Array.from({length:312},()=>randomHex(39));
- const secret=candidates[num-1],raw=await crypto.subtle.digest('SHA-256',bytes(secret+'|'+mode));
+ const owner=generation, total=312, num=1+rnd(total), mode=1+rnd(modeCount), code=''+(100000+rnd(900000));
+ // All secrets are exactly 39 bytes (312 bits), rendered as 78 hexadecimal characters.
+ const candidates=[], used=new Set();
+ const uniqueSecret=()=>{let x;do{x=randomHex(39)}while(used.has(x));used.add(x);return x};
+ for(let i=0;i<total;i++)candidates.push(uniqueSecret());
+ const metrics=(x,i)=>{
+  const a=x.match(/../g).map(v=>parseInt(v,16));
+  return [i%7,i%11,a.reduce((s,v)=>s+v,0)%13,a.reduce((s,v)=>s^v,0)&15,a.filter(v=>(v&1)===0).length%7,a[0]%17];
+ };
+ const target=metrics(candidates[num-1],num);
+ const matches=(x,i)=>metrics(x,i).every((v,k)=>v===target[k]);
+ // Verify the six clues identify exactly one candidate, even in the improbable case of a tie.
+ for(let i=0;i<total;i++)if(i!==num-1){while(matches(candidates[i],i+1))candidates[i]=uniqueSecret()}
+ const secret=candidates[num-1], raw=await crypto.subtle.digest('SHA-256',bytes(secret+'|'+mode));
  const key=await crypto.subtle.importKey('raw',raw,{name:'AES-GCM'},false,['encrypt','decrypt']);
- const iv=crypto.getRandomValues(new Uint8Array(12));const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,bytes(code));
+ const iv=crypto.getRandomValues(new Uint8Array(12)),cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,bytes(code));
  if(owner!==generation)return;
- panel('<p>Ключей: 312 / режимов: '+modeCount+'</p><ol><li>Индекс лежит в десятке '+Math.floor((num-1)/10)+'</li><li>Остаток индекса при делении на 10: '+(num%10)+'</li><li>Индекс по модулю 7: '+(num%7)+'</li><li>Режим: десяток '+Math.floor((mode-1)/10)+'</li><li>Последняя цифра режима: '+(mode%10)+'</li><li>Контроль: остаток суммы индекса и режима по 13 равен '+((num+mode)%13)+'</li></ol><label>Кандидат<select id="vcand">'+candidates.map((x,i)=>'<option value="'+(i+1)+'">'+(i+1)+' / '+x+'</option>').join('')+'</select></label><label>Режим<input id="vmode" type="number" min="1" max="'+modeCount+'" value="1"></label><pre>IV '+hex(iv)+'\nCT '+hex(cipher)+'</pre><button type="button" id="vdecode">Декодировать</button>');
- q('vdecode').onclick=async()=>{let i=+q('vcand').value,m=+q('vmode').value;try{const k=await crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',bytes(candidates[i-1]+'|'+m)),{name:'AES-GCM'},false,['decrypt']);const p=await crypto.subtle.decrypt({name:'AES-GCM',iv},k,cipher);say('Получен ключ: '+new TextDecoder().decode(p))}catch{say('Комбинация отвергнута.')}};
- form(n,d,a=>q('vcand').value===String(num)&&+q('vmode').value===mode&&a.trim()===code)
+ const labels=['Индекс по модулю 7','Индекс по модулю 11','Сумма 39 байтов по модулю 13','XOR всех байтов: младшие 4 бита','Число чётных байтов по модулю 7','Первый байт по модулю 17'];
+ const card=(x,i)=>'<button type="button" class="vault66-key" id="vkey'+(i+1)+'" data-vindex="'+(i+1)+'" aria-pressed="false" aria-label="Секрет '+(i+1)+'"><b>#'+String(i+1).padStart(3,'0')+'</b><code>'+x+'</code></button>';
+ const modeField=modeCount>1?'<label>Режим <input id="vmode" type="number" min="1" max="'+modeCount+'" value="1"></label><p class="tiny">Режим: десяток '+Math.floor((mode-1)/10)+'; последняя цифра '+(mode%10)+'.</p>':'<input id="vmode" type="hidden" value="1"><span class="vault66-status">РЕЖИМ 1</span>';
+ panel('<style> #vault66{background:#030b0f;color:#cbe9df;border:1px solid #31574e;padding:clamp(12px,2.4vw,25px);font:14px/1.5 Consolas,monospace;box-sizing:border-box} #vault66 *{box-sizing:border-box}#vault66.vault66-full{position:fixed;inset:0;z-index:10000;overflow:auto;overscroll-behavior:contain;border:0} #vault66:fullscreen{overflow:auto;width:100%;height:100%;border:0}#vault66 h3{font-size:clamp(15px,2vw,22px);margin:0;color:#91f0ca} .vault66-top,.vault66-toolbar,.vault66-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between} #vault66 .vault66-status{font-size:12px;color:#91f0ca;letter-spacing:.1em} #vault66 label{display:flex;gap:8px;align-items:center;flex-wrap:wrap}#vault66 input{min-width:0;max-width:100%;padding:9px;color:#e3fff2;background:#09191d;border:1px solid #41675c} #vault66 #vsearch{width:min(380px,80vw)}#vault66 button{height:auto;white-space:normal;cursor:pointer} .vault66-layout{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(270px,1fr);gap:14px;margin-top:12px;align-items:start} .vault66-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:5px;max-height:58vh;overflow:auto;padding:6px;border:1px solid #2a5349;background:#071317} .vault66-key{background:#0b1c20;border:1px solid #345a50;border-radius:4px;padding:8px;text-align:left;color:#cbe9df;min-width:0;display:block;font:12px/1.4 Consolas,monospace} .vault66-key b{display:block;color:#a1e2c6;margin-bottom:4px;font-size:12px} .vault66-key code{font:11px/1.35 Consolas,monospace;overflow-wrap:anywhere;word-break:break-all;display:block;color:#9ebcb4} .vault66-key:hover,.vault66-key:focus-visible{outline:2px solid #8cebc4;outline-offset:1px} .vault66-key[aria-pressed=true]{border:2px solid #ffce86;background:#332a17;color:#fff4d8} .vault66-key[aria-pressed=true] code{color:#fff4d8}.vault66-key[hidden]{display:none!important} .vault66-side{border:1px solid #31574e;background:#08171b;padding:12px;min-width:0} .vault66-clues{display:grid;gap:6px;margin:10px 0;padding:0;list-style:none} .vault66-clues li{border-left:2px solid #5b9984;padding:5px 8px;background:#10292a;font-size:12px} .vault66-clues strong{float:right;color:#f5d99e;margin-left:10px}.vault66-clues li span{display:inline-block} #vselected,#vcipher{overflow-wrap:anywhere;word-break:break-all;white-space:pre-wrap;background:#020b0e;padding:9px;border:1px solid #294c43;font-size:12px;margin:8px 0;max-width:100%} #vmetrics{margin:8px 0;font-size:12px;color:#bad7cc}#vmetrics li{margin:2px 0}#vstatus{min-height:44px;padding:8px;border:1px solid #294c43;margin:8px 0;overflow-wrap:anywhere} .vault66-final{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center}.vault66-final input{width:100%;font-size:18px;letter-spacing:.12em} @media(max-width:850px){.vault66-layout{grid-template-columns:1fr}.vault66-side{grid-row:1}.vault66-grid{max-height:55vh;grid-template-columns:repeat(auto-fill,minmax(105px,1fr))}} </style><section id="vault66" aria-label="Криптографическое хранилище 312 бит"><div class="vault66-top"><div><div class="vault66-status">СЕКТОР 66 // АРХИВ 312</div><h3>Криптографическое хранилище</h3></div><button type="button" id="vfull">На весь экран</button></div><p>312 секретов по 312 бит. Ровно один удовлетворяет шести ограничениям и даёт корректную расшифровку AES-GCM. Нужен вывод из секретного ключа, а не сам ключ.</p><div class="vault66-layout"><div><div class="vault66-toolbar"><label>Поиск по номеру или HEX <input id="vsearch" autocomplete="off" spellcheck="false" placeholder="Например: 042 или afe8" aria-controls="vgrid"></label><button type="button" id="vclear">Сбросить поиск</button><span id="vcount" role="status">312 / 312</span></div><div class="vault66-grid" id="vgrid" role="group" aria-label="312 секретов">'+candidates.map(card).join('')+'</div></div><aside class="vault66-side"><h3>6 контрольных условий</h3><ol class="vault66-clues">'+labels.map((label,i)=>'<li><span>'+label+'</span><strong>'+target[i]+'</strong></li>').join('')+'</ol><div class="vault66-actions"><span class="vault66-status">ВЫБРАННЫЙ СЕКРЕТ</span><button type="button" id="vcopy" disabled>Копировать</button></div><pre id="vselected">Секрет не выбран</pre><button type="button" id="vanalyze" disabled>Анализировать выбранный</button><div id="vmetrics" hidden></div>'+modeField+'<details><summary>Зашифрованный пакет AES-GCM</summary><pre id="vcipher">IV '+hex(iv)+'\nCT '+hex(cipher)+'</pre></details><button type="button" id="vdecode" disabled>Расшифровать пакет</button><div id="vstatus" role="status" aria-live="polite">Ожидается выбор кандидата.</div><div class="vault66-final"><label for="vfinal">Расшифрованный код</label><input id="vfinal" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="000000"><button type="button" id="vsubmit">Подтвердить ответ</button></div></aside></div></section>');
+ const root=q('vault66'), grid=q('vgrid'), vstat=q('vstatus'), modeInput=q('vmode');
+ let selected=0, busy=false;
+ const updateStatus=t=>{vstat.textContent=t;say(t)};
+ const choose=i=>{
+  if(i<1||i>total)return;
+  if(selected)q('vkey'+selected)?.setAttribute('aria-pressed','false');
+  selected=i;q('vkey'+i)?.setAttribute('aria-pressed','true');
+  q('vselected').textContent='#'+String(i).padStart(3,'0')+'\n'+candidates[i-1];
+  q('vmetrics').hidden=true;q('vcopy').disabled=false;q('vanalyze').disabled=false;q('vdecode').disabled=false;
+  updateStatus('Кандидат '+String(i).padStart(3,'0')+' выбран.'); 
+ };
+ grid.onclick=e=>{const b=e.target.closest('[data-vindex]');if(b)choose(+b.dataset.vindex)};
+ q('vanalyze').onclick=()=>{if(!selected)return;const m=metrics(candidates[selected-1],selected);q('vmetrics').innerHTML='<ol>'+labels.map((v,i)=>'<li>'+v+': <b>'+m[i]+'</b></li>').join('')+'</ol>';q('vmetrics').hidden=false};
+ q('vcopy').onclick=async()=>{if(!selected)return;try{await navigator.clipboard.writeText(candidates[selected-1]);updateStatus('Секрет скопирован.')}catch{updateStatus('Буфер обмена недоступен. Выдели секрет вручную.')}};
+ const filter=()=>{const v=q('vsearch').value.trim().toLowerCase();let count=0;for(let i=1;i<=total;i++){const text=String(i).padStart(3,'0'), ok=!v||text.includes(v)||String(i)===v||candidates[i-1].includes(v);q('vkey'+i).hidden=!ok;if(ok)count++}q('vcount').textContent=count+' / 312'};
+ q('vsearch').oninput=filter;q('vclear').onclick=()=>{q('vsearch').value='';filter();q('vsearch').focus()};
+ const leaveFull=()=>{root.classList.remove('vault66-full');if(document.fullscreenElement===root)document.exitFullscreen?.().catch(()=>{});q('vfull').textContent='На весь экран'};
+ q('vfull').onclick=async()=>{if(root.classList.contains('vault66-full')||document.fullscreenElement===root){leaveFull();return}try{if(root.requestFullscreen)await root.requestFullscreen();else root.classList.add('vault66-full')}catch{root.classList.add('vault66-full')}q('vfull').textContent='Выйти из полноэкранного режима'};
+ const escFull=e=>{if(e.key==='Escape'&&root.classList.contains('vault66-full'))leaveFull()};
+ const fsChange=()=>{if(!document.fullscreenElement&&!root.classList.contains('vault66-full')&&q('vfull'))q('vfull').textContent='На весь экран'};
+ document.addEventListener('keydown',escFull);document.addEventListener('fullscreenchange',fsChange);
+ dispose=()=>{document.removeEventListener('keydown',escFull);document.removeEventListener('fullscreenchange',fsChange);if(document.fullscreenElement===root)document.exitFullscreen?.().catch(()=>{});root.classList.remove('vault66-full')};
+ q('vdecode').onclick=async()=>{if(busy||!selected)return;const i=selected,m=Number(modeInput.value);if(!Number.isInteger(m)||m<1||m>modeCount){updateStatus('Некорректный режим.');return}busy=true;q('vdecode').disabled=true;updateStatus('Проверка подлинности…');try{const k=await crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',bytes(candidates[i-1]+'|'+m)),{name:'AES-GCM'},false,['decrypt']);const p=await crypto.subtle.decrypt({name:'AES-GCM',iv},k,cipher);if(owner!==generation)return;if(selected!==i||Number(modeInput.value)!==m){updateStatus('Выбор изменился. Повтори проверку.');return}updateStatus('Подлинность подтверждена. Получен код: '+new TextDecoder().decode(p))}catch{if(owner===generation)updateStatus('Комбинация отвергнута. Проверь шесть условий.')}finally{busy=false;if(owner===generation)q('vdecode').disabled=!selected}};
+ const valid=a=>selected===num&&Number(modeInput.value)===mode&&a.trim()===code;
+ form(n,d,valid);
+ const submit=()=>{const a=q('vfinal').value;if(!valid(a)){updateStatus('Код не принят. Проверь выбранный секрет и расшифровку.');return}leaveFull();complete(n,a)};
+ q('vsubmit').onclick=submit;q('vfinal').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();submit()}};
 }
+
 function mona(n,d){
  panel('<canvas id="monacanvas" class="osportrait" aria-label="Мона Лиза"></canvas><div class="oscontrols"><label>Фильтр<select id="monafilter"><option value="-1">Оригинал</option><option value="0">Красный, младший бит</option><option value="1">Зелёный, младший бит</option><option value="2">Синий, младший бит</option></select></label><button id="monadownload" type="button">Скачать PNG</button></div><p class="tiny">Портрет Леонардо да Винчи, Wikimedia Commons, public domain. Подсказка: в лесу ищут зелень.</p>');
  const owner=generation,img=new Image();img.src='assets/mona-lisa.jpg';let original,cv=q('monacanvas'),cx=cv.getContext('2d',{willReadFrequently:true});
