@@ -14,7 +14,7 @@ function answerForm(){return '<form id="osform"><label>Ответ<input id="osan
 function panel(html){q('osbody').innerHTML=html}
 function say(t){const a=q('osreply');if(a)a.textContent=t}
 function clue(d){return d.clue?'<pre class="osclue">'+esc(d.clue)+'</pre>':''}
-function hints(d){return d.hints?.length?'<details><summary>Подсказки</summary>'+d.hints.map(x=>'<p>'+esc(x)+'</p>').join('')+'</details>':''}
+function hints(d){return window.OS70Extras?.hintMarkup?.(d.id)||''}
 function linkrow(d){return (d.links||[]).map(([name,url])=>'<p><a target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+esc(name)+'</a></p>').join('')}
 function complete(n,answer){const prev=st().sol[n];if(prev)return;st().sol[n]=String(answer);ctx.save();ctx.show(n,false);}
 function form(n,d,validator){q('osform').onsubmit=async e=>{e.preventDefault();try{const a=q('osanswer').value;let good=validator?await validator(a):await digest(norm(a))===d.hash;if(!good){say('Ключ не принят. Проверь порядок и данные.');return}complete(n,a)}catch(e){say('Ошибка проверки. Повтори попытку.');console.error(e)}}}
