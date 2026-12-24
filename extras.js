@@ -114,10 +114,46 @@ function addHidden40(i){
  marker.style.cssText='display:block;text-align:right;font-size:0.625rem;line-height:1.35;letter-spacing:0.045em;color:inherit;opacity:.64;margin:16px 3px 1px';
  marker.textContent=label+' · '+ext[markId];q('doc').append(marker)
 }
+function matrix25Model(ticket){
+ let seed=2166136261;for(const c of String(ticket)){seed=Math.imul(seed^c.charCodeAt(0),16777619)>>>0}
+ const pick=n=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return (seed>>>0)%n};
+ const val=()=>10+pick(80), sum=a=>a.reduce((x,y)=>x+y,0), series=[[0,1,2,3],[0,5,10,15],[3,6,9,12],[0,3,12,15]];
+ const sig=a=>series.map(p=>sum(p.map(i=>a[i])));
+ const base=Array.from({length:16},val), target=sig(base), free=[4,7,8,11,13,14], constrained=[0,1,2,3,5,6,9,10,12,15];
+ const make=()=>{let a=base.slice();for(const n of free)a[n]=val();return a};
+ const eq=a=>sig(a).every((x,i)=>x===target[i]), seen=new Set(), boards=[];
+ for(let i=0;i<32;){const a=make();if(i>=2){const n=constrained[pick(constrained.length)], old=a[n];a[n]=old===89?88:old+1+pick(Math.min(8,89-old));if(i%3===0){let m=constrained[pick(constrained.length)];if(m!==n)a[m]=a[m]===89?88:a[m]+1}}
+ const k=a.join(',');if(seen.has(k)||eq(a)!==(i<2))continue;seen.add(k);boards.push(a);i++}
+ for(let i=31;i>0;i--){const j=pick(i+1);[boards[i],boards[j]]=[boards[j],boards[i]]}
+ const valid=boards.map((a,i)=>eq(a)?i:-1).filter(i=>i>=0);
+ return {boards,target,valid,code:sum(valid.flatMap(i=>boards[i]))};
+}
+function matrix25Legacy(frame,dial,alphabet){
+ let word='',pin='';frame.lines.slice().reverse().forEach((line,i)=>{
+  let bits=line.slice(0,30);if(line[30]==='1')bits=[...bits].reverse().join('');
+  const b=(Number(dial)-1+i)%6;word+=alphabet[parseInt(bits.slice(5*b,5*b+5),2)];
+  if(i<4){const n=(b+1)%6;pin+=parseInt(bits.slice(5*n,5*n+5),2)%10}
+ });return {word,pin};
+}
+function setupMatrix25(){
+ const box=q('doc'),s=ctx.state(),ext=ctx.extra(),owner=s;
+ if(typeof mirrorSlides==='undefined'||!mirrorSlides[0]||typeof idx==='undefined'||idx!==25)return;
+ if(s.back[0]){
+  box.innerHTML='<div class="eyebrow">25 / МАТРИЦА ПРИЛИВА</div><h2>Две подлинные матрицы</h2><div class="result"><p>◆ Уровень пройден'+(ext.matrix25?' · Сумма: '+ext.matrix25:'')+'</p><p>Печать вахты: <strong>'+s.back[0].pin+'</strong></p><button class="primary" data-go="26">Слайд 26 →</button></div>';return;
+ }
+ const m=matrix25Model(s.ticket);let chosen=new Set(),busy=false;
+ box.innerHTML='<style>.m25grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:16px 0}.m25card{min-width:0!important;padding:9px!important;background:#102234!important;border:1px solid #536e84!important;color:#c9dfed!important;text-align:center}.m25card[aria-pressed=true]{border:2px solid #8ceaf6!important;background:#244c5d!important}.m25cells{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;margin:8px 0 2px}.m25cells span{background:#07131f;padding:5px 2px;font:600 13px monospace;color:#e8f4ff;text-align:center}.m25hints{padding:10px 24px;border:1px solid #516d80;background:#101d2c}.m25hints li{margin:8px 0}.m25submit{position:sticky;bottom:0;background:#111e2c;padding:12px;border:1px solid #516d80;z-index:2;display:flex;flex-wrap:wrap;gap:8px;align-items:end}.m25submit input{width:180px;max-width:100%}</style><div class="eyebrow">25 / ВАХТА III · ЧИСЛОВАЯ ЛАБОРАТОРИЯ</div><h2>Матрица прилива</h2><p class="quote">Тридцать две записи. Только две не были подменены.</p><p>Отыщи две матрицы 4 × 4, каждая из которых удовлетворяет всем четырём контрольным условиям. Отметь обе, затем сложи все 32 числа из двух выбранных матриц. Введи обычную десятичную сумму.</p><ol class="m25hints"><li>Сумма верхней строки равна <b>'+m.target[0]+'</b>.</li><li>Сумма главной диагонали (слева сверху вправо вниз) равна <b>'+m.target[1]+'</b>.</li><li>Сумма побочной диагонали (справа сверху влево вниз) равна <b>'+m.target[2]+'</b>.</li><li>Сумма четырёх углов равна <b>'+m.target[3]+'</b>.</li></ol><div class="m25grid" id="matrix25grid">'+m.boards.map((a,i)=>'<button type="button" class="m25card" data-m25="'+i+'" aria-pressed="false"><b>МАТРИЦА '+String(i+1).padStart(2,'0')+'</b><span class="m25cells">'+a.map(v=>'<span>'+v+'</span>').join('')+'</span></button>').join('')+'</div><form id="matrix25form" class="m25submit"><label>Общая сумма<input id="matrix25answer" inputmode="numeric" pattern="[0-9]+" autocomplete="off" required></label><button class="primary" type="submit">Проверить →</button><span id="matrix25count">Выбрано 0 / 2</span><div id="matrix25msg" role="status"></div></form>';
+ q('matrix25grid').onclick=e=>{const b=e.target.closest('[data-m25]');if(!b||busy)return;const i=+b.dataset.m25;if(chosen.has(i)){chosen.delete(i);b.setAttribute('aria-pressed','false')}else if(chosen.size<2){chosen.add(i);b.setAttribute('aria-pressed','true')}else{q('matrix25msg').textContent='Сними одну из выбранных матриц.';return}q('matrix25count').textContent='Выбрано '+chosen.size+' / 2';q('matrix25msg').textContent=''};
+ q('matrix25form').onsubmit=async e=>{e.preventDefault();if(busy)return;let reply=q('matrix25msg');if(chosen.size!==2||!m.valid.every(i=>chosen.has(i))||q('matrix25answer').value.trim()!==String(m.code)){reply.textContent='Контроль не сошёлся. Проверь обе матрицы и их полную сумму.';return}
+ busy=true;try{const entry=matrix25Legacy(mirrorSlides[0],s.ticket[0],data.abc),next=await accept30(0,mirrorSlides[0],entry);if(ctx.state()!==owner||idx!==25)return;await loadFrame30(1,next);if(ctx.state()!==owner||idx!==25)return;s.back[0]=entry;ext.matrix25=String(m.code);ctx.save();ctx.show(25,false)}
+ catch(err){console.error(err);reply.textContent='Не удалось открыть следующую запись. Попробуй снова.'}finally{busy=false}};
+}
+
 function add(i){
  q('doc')?.classList?.remove('opt6locked');
  if(q('osoldextra'))q('osoldextra').remove();
  const state=ctx.state(),ext=ctx.extra();
+ if(i===25){setupMatrix25();return}
  if(i===5&&!state.sol[5])setupOptics6();
  if(i===12&&state.sol.length===12)steg(12);
  if(i===15&&state.night[2])steg(15);
