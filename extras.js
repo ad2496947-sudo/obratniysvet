@@ -78,14 +78,53 @@ async function aes30(){
  q('osoldform').onsubmit=e=>{e.preventDefault();if(revealed&&/^\d+$/.test(q('osoldanswer').value.trim())&&BigInt(q('osoldanswer').value.trim()).toString()===code)finish(30,code);else q('osoldreply').textContent=revealed?'Нужно десятичное значение буквенной печати.':'Сначала расшифруй печать правильным секретом.'}
 }
 
+function setupOptics6(){
+ const doc=q('doc');if(!doc||ctx.state().sol[5])return;
+ const glass0=['4КА2М4','1ОТ3ЕЦ','Г2ОЧ56','ТР81ВЯ','Ж2У38Н','Я1ГТНБ'].map(s=>[...s]);
+ const mask0=['▪○○▪○○','▪▪▪▪○▪','○▪▪▪▪▪','▪○○▪○▪','▪▪▪▪▪▪','▪▪▪▪▪▪'].map(s=>[...s]);
+ const copy=a=>a.map(r=>r.slice()), flat=a=>a.flat().join(''),num=v=>/^\d$/.test(v)?+v:0;
+ const glassSig=a=>[a.reduce((z,r,i)=>z+num(r[i]),0),a.reduce((z,r,i)=>z+num(r[5-i]),0),a.flat().filter(x=>['2','3','5','7'].includes(x)).length,a.reduce((z,row,i)=>z+row.reduce((t,v,j)=>t+((i===0||i===5||j===0||j===5)?num(v):0),0),0)];
+ const maskSig=a=>[...a.map(r=>r.filter(c=>c==='○').length),...Array.from({length:6},(_,j)=>a.filter(r=>r[j]==='○').length)];
+ const baseG=glassSig(glass0),baseM=maskSig(mask0);
+ const eq=(a,b)=>a.join(':')===b.join(':');
+ function shuffled(a){for(let i=a.length-1;i>0;i--){let j=rand(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+ const glass=[glass0],masks=[mask0],seenG=new Set([flat(glass0)]),seenM=new Set([flat(mask0)]);
+ const pool='АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ0123456789';
+ while(glass.length<12){let a=copy(glass0),p=rand(36),j=rand(36),k=rand(36);[a[Math.floor(p/6)][p%6],a[Math.floor(j/6)][j%6]]=[a[Math.floor(j/6)][j%6],a[Math.floor(p/6)][p%6]];a[Math.floor(k/6)][k%6]=pool[rand(pool.length)];const key=flat(a);if(!seenG.has(key)&&!eq(glassSig(a),baseG)){seenG.add(key);glass.push(a)}}
+ while(masks.length<8){let a=copy(mask0),p=rand(36),j=rand(36);if(a[Math.floor(p/6)][p%6]===a[Math.floor(j/6)][j%6])continue;[a[Math.floor(p/6)][p%6],a[Math.floor(j/6)][j%6]]=[a[Math.floor(j/6)][j%6],a[Math.floor(p/6)][p%6]];let key=flat(a);if(!seenM.has(key)&&!eq(maskSig(a),baseM)){seenM.add(key);masks.push(a)}}
+ shuffled(glass);shuffled(masks);
+ let gi=-1,mi=-1;
+ const bits=xs=>xs.map(v=>v.toString(2).padStart(3,'0')).join(' · ');
+ const table=a=>'<div class="opt6-board">'+a.flat().map(c=>'<span>'+c+'</span>').join('')+'</div>';
+ const sec=document.createElement('section');sec.id='opt6lab';sec.className='osextra';
+ sec.innerHTML='<style>#doc.opt6locked>:not(.eyebrow):not(h2):not(.quote):not(#opt6lab){display:none!important}.opt6cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:7px;max-height:440px;overflow:auto;padding:8px;background:#06111d}.opt6card{padding:7px!important;margin:0!important;min-width:0;border:1px solid #576d86!important;background:#112437!important;color:#c2ddff}.opt6card[aria-pressed=true]{border:2px solid #85e6ff!important;background:#194970!important}.opt6-board{display:grid;grid-template-columns:repeat(6,1fr);gap:1px;margin:5px auto;max-width:180px}.opt6-board span{display:grid;place-items:center;min-height:20px;font:clamp(11px,2vw,15px) monospace;background:#050d1c;border:1px solid #30475a}.opt6ray{display:block;width:100%;height:auto;background:#030c19;border:1px solid #466a88;margin:10px 0}.opt6controls{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.opt6controls label{flex:1;min-width:145px}.opt6controls select{display:block;width:100%}.opt6controls input{max-width:100%}</style><div class="eyebrow">06 / ОПТИЧЕСКАЯ МАСТЕРСКАЯ · ДОПУСК К ЛУЧУ</div><h3>Ложные пластины</h3><p>Двенадцать стекол и восемь трафаретов выглядят почти одинаково. Вычисли подлинную пару и настрой призму. Только этот оптический тракт открывает старую запись.</p><svg class="opt6ray" viewBox="0 0 640 145" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="prism6" x1="0" x2="1"><stop stop-color="#6b8ebd" stop-opacity=".85"/><stop offset="1" stop-color="#e4ecff" stop-opacity=".15"/></linearGradient></defs><rect x="15" y="52" width="72" height="43" rx="8" fill="#192d4a" stroke="#718fae"/><text x="50" y="78" fill="#dbe9ff" text-anchor="middle" font-size="12">ЛУЧ</text><path d="M88 73H248" stroke="#fef8d5" stroke-width="4"/><path d="M248 114 L300 18 L358 114 Z" fill="url(#prism6)" stroke="#bce6ff" stroke-width="2"/><path d="M350 73 L565 100" id="opt6beam" stroke="#ff4545" stroke-width="5"/><rect x="565" y="27" width="55" height="91" fill="#162233" stroke="#e9b182"/><text x="592" y="76" font-size="11" fill="#dfe9ff" text-anchor="middle" transform="rotate(-90 592 76)">ЭКРАН</text></svg><p><b>Калибровка:</b> четверть оборота минус одна двенадцатая; длина волны = 2⁸ + 214 нм.</p><div class="opt6controls"><label>Поворот призмы <span id="opt6angleLabel">30°</span><input id="opt6angle" type="range" min="0" max="90" step="15" value="30"></label><label>Фильтр<select id="opt6color"><option value="650">Красный · 650 нм</option><option value="530">Зелёный · 530 нм</option><option value="470">Синий · 470 нм</option></select></label></div><h4>Стёкла · 12 вариантов</h4><p>Контроль: сумма цифр на главной диагонали = <b>'+baseG[0].toString(2)+'</b>₂; на побочной = <b>'+baseG[1].toString(2)+'</b>₂; число клеток с однозначным простым числом = <b>'+baseG[2]+'</b>; сумма всех цифр на внешнем краю (углы считать один раз) = <b>'+baseG[3]+'</b>.</p><div id="opt6glass" class="opt6cards"></div><h4>Трафареты · 8 вариантов</h4><p>○ пропускает свет, ▪ задерживает. Читай число открытых окон в каждой строке сверху вниз и каждом столбце слева направо. Код записан в двоичной системе:</p><pre style="white-space:pre-wrap">Строки: '+bits(baseM.slice(0,6))+'\nСтолбцы: '+bits(baseM.slice(6))+'</pre><div id="opt6mask" class="opt6cards"></div><button id="opt6check" class="primary" type="button">Запустить луч через выбранную пару</button><div id="opt6msg" role="status">Выбери одно стекло и один трафарет.</div>';
+ doc.classList.add('opt6locked');doc.append(sec);
+ function paint(){q('opt6glass').innerHTML=glass.map((a,i)=>'<button class="opt6card" type="button" data-plate="'+i+'" aria-pressed="'+(gi===i)+'"><b>Стекло '+String(i+1).padStart(2,'0')+'</b>'+table(a)+'</button>').join('');q('opt6mask').innerHTML=masks.map((a,i)=>'<button class="opt6card" type="button" data-mask="'+i+'" aria-pressed="'+(mi===i)+'"><b>Трафарет '+String(i+1).padStart(2,'0')+'</b>'+table(a)+'</button>').join('')}
+ q('opt6glass').onclick=e=>{const b=e.target.closest('[data-plate]');if(!b)return;gi=+b.dataset.plate;paint()};q('opt6mask').onclick=e=>{const b=e.target.closest('[data-mask]');if(!b)return;mi=+b.dataset.mask;paint()};
+ function ray(){let a=+q('opt6angle').value,c=q('opt6color').value;q('opt6angleLabel').textContent=a+'°';q('opt6beam').setAttribute('d','M350 73 L565 '+(115-a*.65));q('opt6beam').setAttribute('stroke',{'650':'#ff4545','530':'#69df74','470':'#73baff'}[c])}
+ q('opt6angle').oninput=ray;q('opt6color').onchange=ray;paint();ray();
+ q('opt6check').onclick=()=>{if(gi<0||mi<0){q('opt6msg').textContent='Выбери оба образца.';return}const valid=eq(glassSig(glass[gi]),baseG)&&eq(maskSig(masks[mi]),baseM)&&+q('opt6angle').value===60&&q('opt6color').value==='470';if(!valid){q('opt6msg').textContent='Свет рассеялся. Проверь контроль, спектр и угол; ложные образцы похожи на настоящий.';return}doc.classList.remove('opt6locked');sec.innerHTML='<div class="eyebrow">ОПТИЧЕСКИЙ ТРАКТ ВОССТАНОВЛЕН</div><h3>◆ Стекло и трафарет подлинные</h3><p>Теперь выполни исходное испытание: прочти четыре отпечатка луча и отметь путь на карте.</p>';};
+}
+
+function addHidden40(i){
+ if(![15,18,30].includes(i))return;
+ const markId='h'+i,ext=ctx.extra(),label={15:'XV',18:'XVIII',30:'XXX'}[i];
+ if(!ext[markId]){ext[markId]=String(1000+rand(9000));ctx.save()}
+ const marker=document.createElement('span');marker.className='archive-mark-40';
+ marker.style.cssText='display:block;text-align:right;font-size:0.625rem;line-height:1.35;letter-spacing:0.045em;color:inherit;opacity:.64;margin:16px 3px 1px';
+ marker.textContent=label+' · '+ext[markId];q('doc').append(marker)
+}
 function add(i){
+ q('doc')?.classList?.remove('opt6locked');
  if(q('osoldextra'))q('osoldextra').remove();
  const state=ctx.state(),ext=ctx.extra();
+ if(i===5&&!state.sol[5])setupOptics6();
  if(i===12&&state.sol.length===12)steg(12);
  if(i===15&&state.night[2])steg(15);
  if(i===18){const value=ext[18]??='1709';ctx.save();shell('Запись на обороте','<p>На границе ленты: <span style="color:#56758a;letter-spacing:.3em">'+value+'</span>. Сохрани, она пригодится на рубеже.</p>')}
  if(i===20&&state.night[7])setVault();
  if(i===30&&state.back?.length===6)aes30();
+ addHidden40(i);
 }
 return {attach:c=>ctx=c,add}
 })();

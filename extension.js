@@ -51,8 +51,8 @@ function setup(n,d){
  case 'greek':greekPuzzle35(n,d);break;
  case 'morse':panel(clue(d)+morseRef());break;
  case 'flash':{let a=Object.entries(morse),i=0,t=null;panel('<div class="oslights"><b id="lampW">●</b><b id="lampR">●</b></div><button id="osplay" type="button">Повторить световую передачу</button><pre id="flashlog"></pre>'+morseRef());q('osplay').onclick=()=>{clearInterval(t);const stream=d.code.split('').map(x=>morse[x]).join(' ');let p=0;let visible='';t=setInterval(()=>{if(p>=stream.length){clearInterval(t);q('lampW').style.color='#333';return}const v=stream[p++];q('lampW').style.color=v==='.'?'white':v==='-'?'cyan':'#333';q('lampR').style.color=p%2?'red':'#333';visible+=v;q('flashlog').textContent=visible},380)};dispose=()=>clearInterval(t);break}
- case 'aes':{panel('<p>Рубеж AES. Исходные ответы предыдущих этапов не показываются здесь.</p><div id="aesbox">Подготовка шифротекста…</div>'); const secret=d.source.map(k=>norm(st().sol[k]||'')).join('');const expected=secret;const plain='RUBEGH40';let key,iv,cipher;let owner=generation;(async()=>{if(!secret)return;key=await crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',bytes(secret)),{name:'AES-GCM'},false,['encrypt','decrypt']);iv=crypto.getRandomValues(new Uint8Array(12));cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,bytes(plain));if(owner!==generation)return;q('aesbox').innerHTML='<pre>'+hex(cipher)+'</pre><p>IV: '+hex(iv)+'</p><button id="decrypt40" type="button">Расшифровать по введённому секрету</button>';q('decrypt40').onclick=async()=>{const a=norm(q('osanswer').value);try{const k=await crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',bytes(a)),{name:'AES-GCM'},false,['decrypt']);const out=await crypto.subtle.decrypt({name:'AES-GCM',iv},k,cipher);say('Получено: '+new TextDecoder().decode(out));}catch{say('Не удалось расшифровать.')}};})();form(n,d,a=>norm(a)===plain);break}
- case 'pixels':{const font={'0':['111','101','101','101','111'],'1':['010','110','010','010','111'],'2':['111','001','111','100','111'],'6':['111','100','111','101','111'],'9':['111','101','111','001','111']};panel('<div id="tv" class="ostv"></div><button id="tvclean" type="button">Восстановить порядок строк</button><p class="tiny">Визуальная модель пиксельного сигнала.</p>');const rows=Array.from({length:5},(_,i)=>d.code.split('').map(x=>font[x][i]).join('0'));const draw=noise=>{q('tv').innerHTML=(noise?rows.map((r,j)=>r.split('').sort(()=>rnd(3)-1).join('')):rows).map(r=>'<div>'+Array.from(r,x=>'<i style="background:'+(x==='1'?'#dcecff':noise?['#00a4c9','#000','#ce2348','#c0cb12'][rnd(4)]:'#07111d')+'"></i>').join('')+'</div>').join('')};draw(true);q('tvclean').onclick=()=>draw(false);break}
+ case 'aes':setupAES40(n,d);break;
+ case 'pixels':pixelPuzzle41(n,d);break;
  case 'audio':panel(clue(d)+audioFiles(d));break;
  case 'download':panel('<a class="osbutton" download href="'+esc(d.file)+'">Скачать повреждённый архив</a>');break;
  case 'pgp':{panel('<p><a href="assets/level47-public.asc" download>Открытый ключ OpenPGP</a></p>'+[1,2,3].map(x=>'<p><a href="assets/level47-'+x+'.asc" download>Сообщение '+x+'</a></p>').join('')+'<p>Проверка подписи: <code>gpg --import level47-public.asc</code>, затем <code>gpg --verify level47-N.asc</code> (замени N на каждый номер 1, 2, 3).</p><label>Номер подлинного сообщения<select id="pgpselect"><option value="">Выбери</option><option>1</option><option>2</option><option>3</option></select></label><div id="pgpwait" role="status"></div>');let t=null,ready=false;q('pgpselect').onchange=()=>{clearInterval(t);let k=6;ready=false;t=setInterval(()=>{if(!q('pgpwait'))return clearInterval(t);q('pgpwait').textContent=k>0?'Ожидание '+k+' с':'Можно ввести код';if(k--<=0){ready=true;clearInterval(t)}},1000)};dispose=()=>clearInterval(t);form(n,d,async a=>ready&&q('pgpselect').value==='2'&&await digest(norm(a))===d.hash);break}
@@ -73,6 +73,133 @@ function setup(n,d){
  case 'final':panel(clue(d)+'<button id="decode-final" type="button">Декодировать Base64</button><div id="decode-final-result" role="status"></div><p class="tiny">Серверное подтверждение и Discord будут отдельной интеграцией; не размещай секреты в публичном репозитории.</p>');q('decode-final').onclick=()=>{try{q('decode-final-result').textContent=atob(d.clue);q('osanswer').focus()}catch{q('decode-final-result').textContent='Ошибка чтения.'}};break;
  }
 }
+async function setupAES40(n,d){
+ const owner=generation, stages=[15,18,30], extra=st().extra||{};
+ const answers=Object.fromEntries(stages.map(i=>[i,norm(extra['h'+i]??'')]));
+ const missing=stages.filter(i=>!answers[i]);
+ if(missing.length){
+  panel('<p>Не все скрытые метки найдены. Проверь мелкий текст на следующих этапах: '+missing.map(i=>'<button type="button" data-go="'+i+'">Этап '+i+'</button>').join(' ')+'</p><p>Ключ AES можно сформировать только после обнаружения всех трёх меток. Сам ключ здесь не показан.</p>');
+  form(n,d,()=>false);return;
+ }
+ const shuffle=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=rnd(i+1);[b[i],b[j]]=[b[j],b[i]]}return b};
+ const book=st();book.configs??={};
+ let cfg=book.configs[40];
+ if(!cfg||cfg.version!=='rsa40-lock-v2'){
+  const route=shuffle(Array.from({length:16},(_,i)=>i)).slice(0,3);
+  const order=shuffle(stages),cells=Array.from({length:16},()=>stages[rnd(3)]);
+  route.forEach((v,i)=>cells[v]=order[i]);
+  const primes=[101,103,107,109,113,127,137,139,149,151,157,163,167,173,179,181,191,193,197,199,211,223,227,229,233,251,257,263,269,271,277,281,283,293].filter(p=>(p-1)%17!==0);
+  const pair=shuffle(primes).slice(0,2),phi=(pair[0]-1)*(pair[1]-1),rsaE=17;
+  let correct=1;while((rsaE*correct)%phi!==1)correct++;
+  const set=new Set([correct]);while(set.size<312)set.add(1+rnd(phi-1));
+  cfg=book.configs[40]={version:'rsa40-lock-v2',route,order,cells,rsaN:pair[0]*pair[1],rsaE,rsaCandidates:shuffle([...set]),routeOK:false,rsaOK:false,lastFailure:''};ctx.save();
+ }
+ const {route,order,cells,rsaN,rsaE,rsaCandidates}=cfg;
+ let factor=2;while(rsaN%factor!==0)factor++;
+ const rsaPhi=(factor-1)*(rsaN/factor-1);
+ const rsaCorrect=rsaCandidates.find(v=>rsaE*v%rsaPhi===1);
+ const secret=order.map(i=>Array.from(answers[i]).reverse().join('')).join('');
+ const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+ const final=Array.from({length:8},(_,i)=>alphabet[rnd(alphabet.length)]).join('');
+ const plain=Array.from(final).reverse().join('');
+ const bits=v=>v.toString(2).padStart(2,'0');
+ let selected=cfg.routeOK?route.slice():[],angle=cfg.routeOK?0:180,up=!!cfg.routeOK,routeOK=!!cfg.routeOK,rsaOK=!!cfg.rsaOK,rsaSelected=null,ready=false,decoded=false,busy=false;
+ panel('<style> #aes40stage{background:#071021;border:1px solid #416884;color:#d4e5f4;padding:clamp(12px,2vw,24px)} #aes40stage h3{margin:0;color:#a8dded;font:600 clamp(17px,2.4vw,25px) Consolas,monospace} #aes40stage .aes40meta{font:12px Consolas,monospace;color:#92c6de;letter-spacing:.07em} .aes40head,.aes40controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between} .aes40layout{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;margin:12px 0;align-items:start} .aes40north{grid-column:1;grid-row:1;display:grid;place-items:center;color:#ffdd9c;font:bold 16px Consolas,monospace}.aes40frame{display:grid;grid-template-columns:42px minmax(0,1fr);grid-template-rows:33px minmax(0,1fr);max-width:480px;margin:auto} .aes40col{grid-column:2;grid-row:1;display:grid;grid-template-columns:repeat(4,1fr);align-items:center;text-align:center;color:#ffdd9c;font:14px Consolas,monospace} .aes40row{grid-column:1;grid-row:2;display:grid;grid-template-rows:repeat(4,1fr);align-items:center;text-align:center;color:#ffdd9c;font:14px Consolas,monospace} #aes40board{grid-column:2;grid-row:2;display:grid;grid-template-columns:repeat(4,1fr);aspect-ratio:1;gap:6px;border:2px solid #5b879a;background:#12243a;padding:6px;transition:transform .35s ease;transform-origin:center} #aes40board.inverted{transform:rotate(180deg)}#aes40board button{margin:0!important;min-height:0;min-width:0;background:#1a3761;border:1px solid #7ab0c7;color:#e3eff4;font:600 clamp(19px,4vw,34px) Consolas,monospace;display:grid;place-items:center;position:relative;padding:0;cursor:pointer} #aes40board button small{position:absolute;top:3px;left:4px;font:10px Consolas,monospace;color:#95bcc9} #aes40board button[aria-pressed=true]{background:#e2bf7b;color:#061a28;border:2px solid #ffe4a0} #aes40board button[aria-pressed=true] small{color:#384c50}#aes40board button:focus-visible{outline:2px solid #8cebc4;outline-offset:1px} #aes40stage .aes40guide{padding:10px;border:1px solid #416884;background:#0b1c2c} #aes40stage .aes40guide ol{margin:12px 0;padding-left:28px;font:15px/1.6 Consolas,monospace} #aes40route{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:12px 0} #aes40route button{margin:0!important;min-width:0;min-height:48px;color:#dcf4fb;font:600 19px Consolas,monospace;padding:6px} #aes40status,#aes40decryptstatus{padding:9px;min-height:42px;background:#102839;border-left:3px solid #6da2c7;overflow-wrap:anywhere} .aes40rsa-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:5px;max-height:52vh;overflow:auto;padding:7px;background:#06121f;border:1px solid #416884}.aes40rsa-grid button{margin:0!important;min-height:44px;background:#12314d;color:#dcf4fb;font:600 14px Consolas,monospace;padding:6px;border:1px solid #7195ae}.aes40rsa-grid button[aria-pressed=true]{background:#e2bf7b;color:#061a28;border:2px solid #ffe4a0}.aes40rsa-grid button[hidden]{display:none!important}.aes40rsa-grid button:focus-visible{outline:2px solid #8cebc4}.aes40rsa-lock{padding:12px;background:#091825;border:1px solid #416884;margin-top:12px}#aes40rsastatus{min-height:42px;padding:8px;background:#102839;border-left:3px solid #6da2c7;color:#e3eff4} #aes40stage .aes40packet{padding:12px;background:#091825;border:1px solid #416884;margin-top:12px} #aes40stage pre{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-all;color:#c3dfec} #aes40stage input{width:min(100%,480px);max-width:100%;margin:8px 0} #aes40stage [hidden]{display:none!important}.aes40seal{background:#1b3050;color:#f8db9b;border:2px solid #bb935f;padding:14px;text-align:center;letter-spacing:.24em;font:bold clamp(18px,4vw,32px) Consolas,monospace;transform:rotate(180deg);margin:18px auto;max-width:380px} @media(max-width:720px){.aes40layout{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){#aes40board{transition:none}} </style><section id="aes40stage"><div class="aes40head"><div><div class="aes40meta">РУБЕЖ 40 · КОНТРОЛЬНАЯ ПЕЧАТЬ</div><h3>Оптический блок AES</h3></div><b class="aes40meta">RSA-OAEP / AES-GCM</b></div><p>Рамка неподвижна. Метка ▲ определяет начало системы координат. Три записи отмечены бинарными кодами; совпадение рамки и внутренней метки необходимо для привязки.</p><div class="aes40layout"><div><div class="aes40frame"><div class="aes40north" aria-label="Метка начала рамки">▲</div><div class="aes40col">'+Array.from({length:4},(_,i)=>'<span>'+String(i+1)+'</span>').join('')+'</div><div class="aes40row">'+Array.from({length:4},(_,i)=>'<span>'+bits(i)+'</span>').join('')+'</div><div id="aes40board" class="inverted" role="group" aria-label="Матрица 4 на 4">'+cells.map((v,i)=>'<button type="button" data-aes40cell="'+i+'" disabled aria-label="Запись '+v+'" aria-pressed="false"><small>'+(i===0?'▲':'•')+'</small>'+v+'</button>').join('')+'</div></div><div class="aes40controls"><button type="button" id="aes40flip">Ручка оптики ↻</button><span id="aes40orientation" class="aes40meta">Метка не совпадает</span></div></div><div class="aes40guide"><h3>Координатная инструкция</h3><ol>'+route.map(i=>'<li>Ряд <b>'+bits(Math.floor(i/4))+'</b>, столбец <b>'+bits((i%4)^3)+'</b></li>').join('')+'</ol><p>Ряд указан двоичным числом (00–11). Для столбца сначала инвертируй оба бита, затем прочти число и прибавь 1. Например, <code>10 → 01 → 2</code>. Указатели рамки не поворачиваются.</p><p>Отметь три клетки в указанном порядке. Координатная рамка остаётся неподвижной.</p><div id="aes40route"></div><div class="aes40controls"><button type="button" id="aes40clear">Очистить выбор</button><button type="button" class="primary" id="aes40check">Подтвердить маршрут</button></div><p id="aes40status" role="status" aria-live="polite">Координатная сетка не привязана к рамке.</p></div></div><div id="aes40rsa" class="aes40rsa-lock" hidden><h3>Второй слой · RSA / 312 вариантов</h3><p>Учебная математическая модель RSA. Это отдельный кодовый замок перед настоящим гибридным пакетом RSA-OAEP/AES.</p><pre>n = '+rsaN+'\nе = '+rsaE+'</pre><p>Разложи n на два разных простых множителя p и q. Вычисли φ(n)=(p−1)(q−1). Найди единственный закрытый показатель d из списка, для которого <code>e × d mod φ(n) = 1</code>. Все 312 чисел положительны и меньше φ(n). Неверное подтверждение отправит к первому уровню; предыдущий прогресс останется.</p><div class="aes40controls"><label>Поиск по d <input id="aes40rsasearch" inputmode="numeric" autocomplete="off"></label><button type="button" id="aes40rsaclear">Сбросить поиск</button><span id="aes40rsacount">312 / 312</span></div><div class="aes40rsa-grid" id="aes40rsagrid" role="group" aria-label="312 кандидатов d">'+rsaCandidates.map(v=>'<button type="button" id="aes40rsa'+v+'" data-aes40rsa="'+v+'" aria-pressed="false">'+v+'</button>').join('')+'</div><p id="aes40rsastatus" role="status" aria-live="polite">Выбери один показатель.</p><button type="button" id="aes40rsacheck" class="primary" disabled>Проверить показатель d</button></div><div id="aes40packet" class="aes40packet" hidden><h3>Третий слой · RSA-OAEP / AES-256</h3><p>В восстановленном порядке записей выпиши <b>мелкие скрытые метки с этапов 15, 18 и 30</b>. Каждую метку прочти задом наперёд, затем соедини без разделителей. SHA-256 от материала открывает защищённый закрытый ключ RSA. RSA-OAEP восстанавливает случайный ключ AES, который расшифровывает контрольную печать.</p><div id="aes40cipher">Подготовка пакета…</div><label>Материал ключа<input id="aes40secret" inputmode="numeric" autocomplete="off" placeholder="Три скрытые метки в нужном порядке"></label><button type="button" id="decrypt40" disabled>Расшифровать</button><p id="aes40decryptstatus" role="status" aria-live="polite">Ожидается расшифровка.</p><div id="aes40seal" hidden><p>У печати встречное чтение: от правой грани к левой. Введи полученную последовательность ниже.</p><div id="aes40sealtext" class="aes40seal" aria-label="Перевёрнутая печать"></div><button type="button" id="aes40sealflip">Ручка печати ↻</button></div></div></section>');
+ const board=q('aes40board'), strip=q('aes40route'), stat=q('aes40status');
+ setFormVisible(false);
+ const render=()=>{
+  board.querySelectorAll('[data-aes40cell]').forEach(b=>{b.setAttribute('aria-pressed',String(selected.includes(+b.dataset.aes40cell)));b.disabled=!up||routeOK});
+  strip.innerHTML=Array.from({length:3},(_,i)=>selected[i]===undefined?'<button type="button" disabled>·</button>':'<button type="button" data-aes40remove="'+i+'" '+(routeOK?'disabled':'')+'>'+cells[selected[i]]+'</button>').join('');
+  if(!routeOK)stat.textContent=!up?'Координатная сетка не привязана к рамке.':'Выбрано '+selected.length+' / 3.';
+ };
+ q('aes40flip').onclick=()=>{if(routeOK)return;angle=(angle+90)%360;up=angle===0;selected=[];board.style.transform='rotate('+angle+'deg)';q('aes40orientation').textContent=up?'Метка совпадает':'Метка не совпадает';render()};
+ board.onclick=e=>{const b=e.target.closest('[data-aes40cell]');if(!b||!up||routeOK)return;const v=+b.dataset.aes40cell,k=selected.indexOf(v);if(k>=0)selected.splice(k,1);else if(selected.length<3)selected.push(v);else return;render()};
+ strip.onclick=e=>{const b=e.target.closest('[data-aes40remove]');if(!b||routeOK)return;selected.splice(+b.dataset.aes40remove,1);render()};
+ q('aes40clear').onclick=()=>{if(!routeOK){selected=[];render()}};
+ q('aes40check').onclick=()=>{
+  if(routeOK)return;
+  if(!up){stat.textContent='Координатная сетка не привязана к рамке.';return}
+  if(selected.length!==3){stat.textContent='Выбери три клетки.';return}
+  if(!route.every((v,i)=>selected[i]===v)){stat.textContent='Маршрут отвергнут: проверь двоичные координаты и их порядок.';return}
+  routeOK=true;cfg.routeOK=true;ctx.save();unlockRoute();
+ };
+ function unlockRoute(){
+  board.style.transform='rotate(0deg)';q('aes40orientation').textContent='Метка совпадает';render();
+  stat.textContent='Маршрут подтверждён: '+order.join(' → ')+'.';
+  q('aes40flip').disabled=true;q('aes40clear').disabled=true;q('aes40check').disabled=true;
+  q('aes40rsa').hidden=false;
+ }
+ const rsaGrid=q('aes40rsagrid'),rsaStatus=q('aes40rsastatus');
+ function penalty(reason){cfg.lastFailure=reason;ctx.save();ctx.show(0,false)}
+ const selectRSA=v=>{if(rsaOK)return;if(rsaSelected!==null)q('aes40rsa'+rsaSelected)?.setAttribute('aria-pressed','false');rsaSelected=v;q('aes40rsa'+v)?.setAttribute('aria-pressed','true');rsaStatus.textContent='Выбран d = '+v;q('aes40rsacheck').disabled=false};
+ rsaGrid.onclick=e=>{const b=e.target.closest('[data-aes40rsa]');if(!b||!routeOK||rsaOK)return;selectRSA(Number(b.dataset.aes40rsa))};
+ const filterRSA=()=>{const term=q('aes40rsasearch').value.trim();let count=0;for(const v of rsaCandidates){const ok=!term||String(v).includes(term);q('aes40rsa'+v).hidden=!ok;if(ok)count++}q('aes40rsacount').textContent=count+' / 312'};
+ q('aes40rsasearch').oninput=filterRSA;q('aes40rsaclear').onclick=()=>{q('aes40rsasearch').value='';filterRSA()};
+ function unlockRSA(){rsaGrid.querySelectorAll('[data-aes40rsa]').forEach(x=>x.disabled=true);q('aes40rsacheck').disabled=true;rsaStatus.textContent='RSA-замок принят. Открыт настоящий гибридный пакет.';q('aes40packet').hidden=false}
+ q('aes40rsacheck').onclick=()=>{
+  if(!routeOK||rsaOK||rsaSelected===null)return;
+  if(rsaSelected!==rsaCorrect){penalty('Неверный показатель RSA. Предыдущий прогресс сохранён.');return}
+  rsaOK=true;cfg.rsaOK=true;cfg.lastFailure='';ctx.save();unlockRSA();
+ };
+ if(cfg.lastFailure)rsaStatus.textContent=cfg.lastFailure;
+ if(routeOK)unlockRoute();if(rsaOK)unlockRSA();
+ render();
+ const raw=await crypto.subtle.digest('SHA-256',bytes(secret));
+ const markKey=await crypto.subtle.importKey('raw',raw,{name:'AES-GCM'},false,['encrypt']);
+ const pair=await crypto.subtle.generateKey({name:'RSA-OAEP',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},true,['encrypt','decrypt']);
+ const privateBytes=await crypto.subtle.exportKey('pkcs8',pair.privateKey), publicBytes=await crypto.subtle.exportKey('spki',pair.publicKey);
+ const privateIV=crypto.getRandomValues(new Uint8Array(12)),protectedPrivate=await crypto.subtle.encrypt({name:'AES-GCM',iv:privateIV},markKey,privateBytes);
+ const sessionBytes=crypto.getRandomValues(new Uint8Array(32)),wrappedSession=await crypto.subtle.encrypt({name:'RSA-OAEP'},pair.publicKey,sessionBytes);
+ const sessionKey=await crypto.subtle.importKey('raw',sessionBytes,{name:'AES-GCM'},false,['encrypt']);
+ const iv=crypto.getRandomValues(new Uint8Array(12)),cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},sessionKey,bytes(plain));
+ if(owner!==generation)return;
+ q('aes40cipher').innerHTML='<p><b>Гибридный пакет RSA-OAEP 2048 / AES-256-GCM</b></p><pre>AES IV '+hex(iv)+'\nAES CT '+hex(cipher)+'</pre><details><summary>Пакет ключей RSA и защищённый закрытый ключ</summary><pre>RSA SPKI '+hex(publicBytes)+'\nRSA WRAPPED '+hex(wrappedSession)+'\nPRIVATE IV '+hex(privateIV)+'\nPRIVATE CT '+hex(protectedPrivate)+'</pre></details>';ready=true;q('decrypt40').disabled=false;
+ q('decrypt40').onclick=async()=>{
+  if(!routeOK||!rsaOK||!ready||busy)return;
+  busy=true;q('decrypt40').disabled=true;decoded=false;setFormVisible(false);q('aes40seal').hidden=true;
+  const val=norm(q('aes40secret').value);q('aes40decryptstatus').textContent='Проверка подлинности…';
+  try{
+   const k=await crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',bytes(val)),{name:'AES-GCM'},false,['decrypt']);
+   const recoveredPrivate=await crypto.subtle.decrypt({name:'AES-GCM',iv:privateIV},k,protectedPrivate);
+   const privateKey=await crypto.subtle.importKey('pkcs8',recoveredPrivate,{name:'RSA-OAEP',hash:'SHA-256'},false,['decrypt']);
+   const recoveredSession=await crypto.subtle.decrypt({name:'RSA-OAEP'},privateKey,wrappedSession);
+   const aes=await crypto.subtle.importKey('raw',recoveredSession,{name:'AES-GCM'},false,['decrypt']);
+   const out=await crypto.subtle.decrypt({name:'AES-GCM',iv},aes,cipher);
+   if(owner!==generation)return;
+   const token=new TextDecoder().decode(out);decoded=true;q('aes40decryptstatus').textContent='Закрытый ключ восстановлен, RSA-OAEP раскрыл материал AES. Печать открыта.';
+   q('aes40sealtext').textContent=token;q('aes40sealtext').style.transform='rotate(180deg)';q('aes40seal').hidden=false;
+   q('aes40sealflip').textContent='Ручка печати ↻';
+   setFormVisible(true);
+  }catch{if(owner===generation){q('aes40decryptstatus').textContent='Не удалось расшифровать. Проверь порядок этапов и обратную запись каждой метки.'}}
+  finally{busy=false;if(owner===generation)q('decrypt40').disabled=false}
+ };
+ q('aes40sealflip').onclick=()=>{const el=q('aes40sealtext'),flipped=el.style.transform==='rotate(180deg)';el.style.transform=flipped?'none':'rotate(180deg)';q('aes40sealflip').textContent=flipped?'Ручка печати ↻':'Ручка печати ↻'};
+ form(n,d,a=>{if(!routeOK||!rsaOK||!decoded)return false;if(norm(a)===final)return true;penalty('Неверная итоговая печать. Предыдущий прогресс сохранён.');return false});
+}
+
+function pixelPuzzle41(n,d){
+ const font={'0':['111','101','101','101','111'],'1':['010','110','010','010','111'],'2':['111','001','111','100','111'],'6':['111','100','111','101','111'],'9':['111','101','111','001','111']};
+ const rows=Array.from({length:5},(_,i)=>d.code.split('').map(x=>font[x][i]).join('0'));
+ const parity=s=>[...s].reduce((a,c)=>a+(c==='1'),0)%2;
+ const records=[];const randomBits=len=>Array.from({length:len},()=>String(rnd(2))).join('');
+ function make(i,valid){let data=valid?rows[i]:randomBits(rows[0].length),arrow=rnd(2)?'←':'→';if(arrow==='←')data=[...data].reverse().join('');let tag=i.toString(2).padStart(3,'0'),check=parity(tag+data)^(valid?0:1);let bits=tag+data+check;
+  return {i,valid,arrow,tag,data,check,bits,pixels:[...bits].map(b=>[rnd(256),rnd(256),b==='1'?245:12])}}
+ for(let i=0;i<5;i++)records.push(make(i,true));for(let i=0;i<3;i++)records.push(make(rnd(5),false));for(let i=records.length-1;i>0;i--){let j=rnd(i+1);[records[i],records[j]]=[records[j],records[i]]}
+ let filter='rgb',chosen=[],verified=false;setFormVisible(false);
+ panel('<style>.pixel41{background:#050a14;border:1px solid #416884;padding:12px}.pixel41scope{border:3px double #5895bf;background:#050914;padding:12px;margin:12px auto;width:100%;max-width:660px}.pixel41row{display:flex!important;align-items:center;gap:6px;max-width:100%;margin:5px 0!important;padding:7px!important;text-align:left;background:#0a1a2e!important;width:100%;border:1px solid #447092!important}.pixel41row[aria-pressed=true]{border:2px solid #91e5ff!important;background:#143f61!important}.pixel41bits{display:flex;flex:1;align-items:center;min-width:0;gap:2px}.pixel41bits i{display:block;width:clamp(7px,2.1vw,22px);aspect-ratio:1;border:1px solid #223c56}.pixel41bits .tagend{margin-right:5px}.pixel41bits .checkbit{margin-left:7px}.pixel41arrow{font-size:20px;min-width:18px}.pixel41preview{display:grid;grid-template-rows:repeat(5,1fr);gap:2px;max-width:480px;margin:auto}.pixel41preview div{display:grid;grid-template-columns:repeat(15,1fr);gap:2px}.pixel41preview i{aspect-ratio:1;display:block}.pixel41preview .on{background:#e8f4ff}.pixel41preview .off{background:#0b1528}@media(max-width:500px){.pixel41row{gap:3px;padding:4px!important}.pixel41bits{gap:1px}.pixel41bits i{width:clamp(6px,3vw,12px)}}</style><div class="pixel41"><h3>TV / ERROR SYNC</h3><p>Восемь строк сигнала, три повреждены. Восстанови пять строк изображения. Служебные биты видны в третьем канале RGB.</p><div class="arc-control"><label>Канал<select id="pixel41filter"><option value="rgb">Цветные помехи</option><option value="r">R</option><option value="g">G</option><option value="b">B</option></select></label></div><details><summary>Служебное описание</summary><p>Три пикселя слева — двоичный номер строки (0–4); затем изображение; последний пиксель — контроль чётности. Сумма единиц номера, содержимого и контрольного бита должна быть чётной. Стрелка показывает направление полезных данных; служебный номер не переворачивается.</p></details><div class="pixel41scope" id="pixel41rows" aria-label="Повреждённые строки"></div><p id="pixel41selection" aria-live="polite"></p><div class="arc-control"><button id="pixel41clear" type="button">Очистить</button><button id="pixel41check" type="button">Восстановить синхронизацию</button></div><p id="pixel41status" role="status">Выбери пять неповреждённых строк в порядке номеров.</p><div id="pixel41preview"></div><p class="tiny">Проверяется визуальный сигнал; звуковая дорожка ещё не добавлена.</p></div>');
+ function color(p){if(filter==='rgb')return 'rgb('+p.join(',')+')';let index={r:0,g:1,b:2}[filter],v=p[index]>127?245:12;return filter==='b'?(v===245?'#dcecff':'#08121e'):'rgb('+v+','+v+','+v+')'}
+ function draw(){q('pixel41rows').innerHTML=records.map((r,j)=>'<button type="button" class="pixel41row" data-pixelrow="'+j+'" aria-pressed="'+chosen.includes(j)+'"><span class="pixel41arrow">'+r.arrow+'</span><span class="pixel41bits">'+r.pixels.map((p,k)=>'<i class="'+(k===2?'tagend':k===r.pixels.length-1?'checkbit':'')+'" style="background:'+color(p)+'"></i>').join('')+'</span></button>').join('');
+ q('pixel41selection').textContent='Буфер: '+chosen.map(j=>String(j+1).padStart(2,'0')).join(' → ')+' ('+chosen.length+'/5)'}
+ q('pixel41filter').onchange=()=>{filter=q('pixel41filter').value;draw()};
+ q('pixel41rows').onclick=e=>{const b=e.target.closest('[data-pixelrow]');if(!b||verified)return;let j=+b.dataset.pixelrow,k=chosen.indexOf(j);if(k>=0)chosen.splice(k,1);else if(chosen.length<5)chosen.push(j);draw()};
+ q('pixel41clear').onclick=()=>{if(!verified){chosen=[];draw()}};
+ q('pixel41check').onclick=()=>{if(chosen.length!==5){q('pixel41status').textContent='Буфер должен содержать пять строк.';return}if(!chosen.every((j,i)=>records[j].valid&&records[j].i===i)){q('pixel41status').textContent='Синхронизация не установлена. Проверь контроль чётности и порядок.';return}verified=true;
+ const lines=chosen.map(j=>records[j].arrow==='←'?[...records[j].data].reverse().join(''):records[j].data);
+ q('pixel41preview').innerHTML='<div class="pixel41preview">'+lines.map(row=>'<div>'+[...row].map(c=>'<i class="'+(c==='1'?'on':'off')+'"></i>').join('')+'</div>').join('')+'</div>';
+ q('pixel41status').textContent='Сигнал восстановлен. Введи четыре цифры.';setFormVisible(true);q('osanswer').focus()};
+ form(n,d,a=>verified&&norm(a)===d.code);draw()
+}
+
 function greekNumber35(value){
  const groups=[['','α','β','γ','δ','ε','ϛ','ζ','η','θ'],['','ι','κ','λ','μ','ν','ξ','ο','π','ϟ'],['','ρ','σ','τ','υ','φ','χ','ψ','ω','ϡ']];
  return groups[2][Math.floor(value/100)%10]+groups[1][Math.floor(value/10)%10]+groups[0][value%10]+'ʹ';
