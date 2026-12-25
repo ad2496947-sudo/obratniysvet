@@ -232,7 +232,41 @@ function appendHint70(n,override){
  const host=document.createElement('div');host.setAttribute('style','display:block!important');host.innerHTML=override?hintMarkup70(n).replace(hints70[n],override):hintMarkup70(n);box.append(host);
 }
 
+let guide17Original=[];
+function blindLabels17(text){
+ const pairs=[
+ ['у поляка ушло три литеры. У венгерки тоже три','у первого наборщика ушло три литеры. У второго тоже три'],
+ ['Польский набор определяет строку, венгерский — столбец.','Набор, к которому относится первое слово на полосе, определяет строку. Второй набор — столбец.'],
+ ['поменяв языки осями. В этой кассе Венгрия задаёт строку, Польша — столбец.','поменяв наборы осями. В этой кассе второй набор задаёт строку, первый — столбец.'],
+ ['Соедини польское слово на А с венгерским переводом на Б.','Соедини слово на А с его переводом на Б.'],
+ ['Национальные знаки польского и венгерского Брайля здесь не нужны.','Национальные варианты Брайля здесь не нужны.'],
+ ['Точное звучание польского sz и венгерского s немного различается.','Точное звучание sz из первого набора и s из второго немного различается.'],
+ ['Польские sz, cz состоят из двух букв.','В первом наборе sz, cz состоят из двух букв.'],
+ ['Венгерские cs, gy, ny, sz, ty, zs в данных словах считаются одной буквой.','Во втором наборе cs, gy, ny, sz, ty, zs в данных словах считаются одной буквой.'],
+ ['Польские формы меняются','Формы первого набора меняются'],
+ ['Венгерские окончания','Окончания второго набора'],
+ ['Венгерский пример для сада','Пример для сада из второго набора'],
+ ['венгерскую карточку','карточку второго набора'],
+ ['Длину польского слова используй как номер строки, венгерского перевода — как номер столбца.','Длину слова первого набора используй как номер строки, его перевода из второго набора — как номер столбца.']
+ ];
+ let out=String(text);for(const [a,b] of pairs)out=out.split(a).join(b);
+ out=out.replace(/\bPL\b/g,'А').replace(/\bHU\b/g,'Б');
+ return out;
+}
+function restoreLanguageGuide17(){for(const [node,original] of guide17Original)node.nodeValue=original;guide17Original=[]}
+function hideLanguages17(){
+ const walk=(root,remember)=>{if(!root)return;
+  if(typeof document.createTreeWalker==='function'){
+   const it=document.createTreeWalker(root,4);let node;
+   while((node=it.nextNode())){const old=node.nodeValue,newText=blindLabels17(old);if(newText!==old){if(remember)guide17Original.push([node,old]);node.nodeValue=newText}}
+  }else if(root.childNodes){const visit=node=>{if(node.nodeType===3){const old=node.nodeValue,newText=blindLabels17(old);if(newText!==old){if(remember)guide17Original.push([node,old]);node.nodeValue=newText}}else for(const c of node.childNodes||[])visit(c)};visit(root)}
+ };
+ walk(q('doc'),false);walk(q('inside'),true);
+}
+
+
 function add(i){
+ restoreLanguageGuide17();
  q('doc')?.classList?.remove('opt6locked');
  if(q('osoldextra'))q('osoldextra').remove();
  const state=ctx.state(),ext=ctx.extra();
@@ -245,6 +279,7 @@ function add(i){
  if(i===30&&state.back?.length===6)aes30();
  addHidden40(i);
  appendHint70(i<12?i+1:i===12?12:i,i===12?'В дополнительном испытании данные спрятаны в младшем бите указанного цветового канала. Используй переключатель каналов.':undefined);
+ if(i===17)hideLanguages17();
 }
-return {attach:c=>ctx=c,add,hintMarkup:hintMarkup70}
+return {attach:c=>ctx=c,add,hintMarkup:hintMarkup70,blindLabels17}
 })();
