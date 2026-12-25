@@ -104,7 +104,7 @@ function setupOptics6(){
  q('opt6glass').onclick=e=>{const b=e.target.closest('[data-plate]');if(!b)return;gi=+b.dataset.plate;paint()};q('opt6mask').onclick=e=>{const b=e.target.closest('[data-mask]');if(!b)return;mi=+b.dataset.mask;paint()};
  function ray(){let a=+q('opt6angle').value,c=q('opt6color').value;q('opt6angleLabel').textContent=a+'°';q('opt6beam').setAttribute('d','M350 73 L565 '+(115-a*.65));q('opt6beam').setAttribute('stroke',{'650':'#ff4545','530':'#69df74','470':'#73baff'}[c])}
  q('opt6angle').oninput=ray;q('opt6color').onchange=ray;paint();ray();
- q('opt6check').onclick=()=>{if(gi<0||mi<0){q('opt6msg').textContent='Выбери оба образца.';return}const valid=eq(glassSig(glass[gi]),baseG)&&eq(maskSig(masks[mi]),baseM)&&+q('opt6angle').value===60&&q('opt6color').value==='470';if(!valid){q('opt6msg').textContent='Свет рассеялся. Проверь контроль, спектр и угол; ложные образцы похожи на настоящий.';return}doc.classList.remove('opt6locked');sec.innerHTML='<div class="eyebrow">ОПТИЧЕСКИЙ ТРАКТ ВОССТАНОВЛЕН</div><h3>◆ Стекло и трафарет подлинные</h3><p>Теперь выполни исходное испытание: прочти четыре отпечатка луча и отметь путь на карте.</p>';};
+ q('opt6check').onclick=()=>{if(gi<0||mi<0){q('opt6msg').textContent='Выбери оба образца.';return}const valid=eq(glassSig(glass[gi]),baseG)&&eq(maskSig(masks[mi]),baseM)&&+q('opt6angle').value===60&&q('opt6color').value==='470';if(!valid){q('opt6msg').textContent='Свет рассеялся. Проверь контроль, спектр и угол; ложные образцы похожи на настоящий.';return}doc.classList.remove('opt6locked');sec.innerHTML='<div class="eyebrow">ОПТИЧЕСКИЙ ТРАКТ ВОССТАНОВЛЕН</div><h3>◆ Стекло и трафарет подлинные</h3><p>Теперь выполни исходное испытание: прочти четыре отпечатка луча и введи ответ.</p>';};
 }
 
 function addHidden40(i){
@@ -349,7 +349,26 @@ function setupChannel22(){
  };
 }
 
+// The opening watch teaches the core puzzles without an additional map gate.
+let openingMapPatched=false;
+function simplifyOpeningWatch(i){
+ if(!openingMapPatched){
+  const oldDevice=device,oldReady=readyCourse,oldCourse=courseOK;
+  device=function(stage){if(stage>=1&&stage<=12)return;return oldDevice(stage)};
+  readyCourse=function(stage,reply){if(stage>=1&&stage<=12)return true;return oldReady(stage,reply)};
+  courseOK=function(stage){if(stage>=1&&stage<=12)return true;return oldCourse(stage)};
+  const manual=q('manual');if(manual){manual.innerHTML=manual.innerHTML.replace('В каждой передаче две части. Найди ответ по материалам дела и нанеси путь на карту. Программа проверяет их вместе. Если связь не установлена, проверь обе части.','На уровнях 1–12 достаточно решить основную головоломку и ввести ответ. Начиная со второй вахты, когда показан пеленгатор, дополнительно нанеси путь на карту.').replace('Номер вахты и сигналы на карте меняются.','Номер вахты и сигналы поздних карт меняются.')}
+  openingMapPatched=true;
+ }
+ if(i>=0&&i<12){
+  q('bearing')?.remove();
+  const form=q('form');if(form&&typeof form.onsubmit==='function'){
+   const check=form.onsubmit;form.onsubmit=async function(e){await check.call(this,e);const reply=q('reply');if(reply?.textContent===miss)reply.textContent='Ответ не принят. Проверь решение головоломки.'};
+  }
+ }
+}
 function add(i){
+ simplifyOpeningWatch(i);
  restoreLanguageGuide17();
  q('doc')?.classList?.remove('opt6locked');
  if(q('osoldextra'))q('osoldextra').remove();
