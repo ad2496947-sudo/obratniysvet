@@ -328,6 +328,27 @@ function setupCoordinates21(){
  };
 }
 
+function setupChannel22(){
+ const box=q('doc'),s=ctx.state(),j=9;
+ if(typeof idx==='undefined'||idx!==22||typeof night==='undefined'||!night[j])return;
+ q('lookup').hidden=true;clearInterval(timerId);
+ if(s.night[j]){
+  box.innerHTML='<div class="eyebrow">22 / КАНАЛ 0 · 0</div><h2>Канал Крипера</h2><div class="result"><p>◆ Передача восстановлена.</p><p><strong>'+s.night[j][0]+'</strong> · Печать '+s.night[j][1]+'</p><button class="primary" data-go="23">Слайд 23 →</button></div>';return
+ }
+ const asset='assets/channel-22.wav',src=window.os70Asset?window.os70Asset(asset):asset;
+ box.innerHTML='<style>.c22terminal{border:2px solid #516d58;background:#030a07;color:#9be0af;padding:14px}.c22glitch{margin:12px 0;padding:16px;background:#020704;border:1px solid #2f5440;font:700 clamp(16px,3vw,25px)/1.8 monospace;letter-spacing:4px;overflow-wrap:anywhere;white-space:pre-wrap;min-height:130px;color:#8cdfa5}.c22tiny{color:#93b7a3;font-size:.8rem}</style><div class="eyebrow">22 / КАНАЛ 0 · 0</div><h2>Канал Крипера</h2><p class="quote">Четыре кадра на один сигнал. Текст всё время меняется. Неповреждённая передача осталась в звуковой дорожке.</p><div class="c22terminal"><div class="c22tiny">ПЕРЕХВАТ / НЕСТАБИЛЬНАЯ ТЕЛЕТАЙПНАЯ ЛЕНТА</div><pre id="c22glitch" class="c22glitch" aria-hidden="true"></pre><p>Экран не хранит ключ. Скачай или прослушай запись: сначала идут два знака адреса, затем пауза и один знак сообщения. Пакеты перемешаны; запись с адресом 00 содержит четырёхзначную печать.</p><audio id="c22audio" controls preload="metadata" style="width:100%" src="'+src+'"></audio><p><a class="osbutton" download="channel-22.wav" href="'+src+'">Скачать WAV</a></p><p class="c22tiny">12 архивных пакетов и одна служебная запись. Звук не запускается автоматически.</p></div><form id="c22form"><label>Сообщение · 8 латинских букв и 4 цифры<input id="c22word" maxlength="24" autocomplete="off" required></label><label>Печать · 4 цифры<input id="c22pin" maxlength="4" inputmode="numeric" required></label><button class="primary">Проверить передачу →</button><div id="c22msg" role="status"></div></form>';
+ q('c22audio').volume=.8;
+ const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789▒░▓·#',glitch=q('c22glitch');
+ const pulses=[true,false,true,true,true,false,false,true,false,false,false];let pulseIndex=0,wasOn=false;
+ function paint(){if(!glitch.isConnected){clearInterval(timerId);return}const on=pulses[pulseIndex++%pulses.length];if(on&&!wasOn)glitch.textContent=Array.from({length:3},()=>Array.from({length:22},()=>alphabet[rand(alphabet.length)]).join('')).join('\n');else if(!on)glitch.textContent='';wasOn=on}
+ paint();if(!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)timerId=setInterval(paint,610);
+ const word=q('c22word'),pin=q('c22pin');word.value=s.cells.c22word||'';pin.value=s.cells.c22pin||'';
+ word.oninput=()=>{s.cells.c22word=word.value;ctx.save()};pin.oninput=()=>{s.cells.c22pin=pin.value;ctx.save()};
+ let busy=false;q('c22form').onsubmit=async ev=>{ev.preventDefault();if(busy)return;const x=ascii(word.value),p=pin.value.trim(),msg=q('c22msg');if(!/^[A-Z]{8}\d{4}$/.test(x)||!/^\d{4}$/.test(p)){msg.textContent='Проверь формат сообщения и четырёхзначной печати.';return}
+  busy=true;try{const next=await decode24(j,[x,p]);if(ctx.state()!==s||idx!==22)return;q('c22audio')?.pause?.();night[j+1]=next;s.night[j]=[x,p];ctx.save();ctx.show(22,false)}catch{msg.textContent='Передача не совпала. Проверь порядок пакетов.'}finally{busy=false}
+ };
+}
+
 function add(i){
  restoreLanguageGuide17();
  q('doc')?.classList?.remove('opt6locked');
@@ -345,6 +366,7 @@ function add(i){
  addHidden40(i);
  appendHint70(i<12?i+1:i===12?12:i,i===12?'В дополнительном испытании данные спрятаны в младшем бите указанного цветового канала. Используй переключатель каналов.':undefined);
  if(i===17)hideLanguages17();
+ if(i===22){setupChannel22();appendHint70(22,'Различай короткие и длинные звуки. Длинные паузы разделяют адрес, знак и соседние пакеты.');return}
 }
 if(window.OS70?.show){const show70=window.OS70.show;window.OS70.show=function(...args){restoreLanguageGuide17();return show70.apply(this,args)}}
 return {attach:c=>ctx=c,add,hintMarkup:hintMarkup70,blindLabels17,restoreLanguageGuide17}

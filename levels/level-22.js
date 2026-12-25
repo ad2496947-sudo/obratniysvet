@@ -1,1 +1,1 @@
-window.OS70_LEVELS=window.OS70_LEVELS||{};window.OS70_LEVELS[22]={"id":22,"title":"Исходная вахта 22","description":"Исходный уровень без изменений.","prompt":"","kind":"legacy"};
+window.OS70_LEVELS=window.OS70_LEVELS||{};window.OS70_LEVELS[22]={"id":22,"title":"Канал Крипера · 0/0","description":"Меняющаяся текстовая помеха и скачиваемая звуковая передача с перемешанными адресами.","prompt":"","kind":"legacy"};
