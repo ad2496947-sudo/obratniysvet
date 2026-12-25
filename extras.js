@@ -281,5 +281,6 @@ function add(i){
  appendHint70(i<12?i+1:i===12?12:i,i===12?'В дополнительном испытании данные спрятаны в младшем бите указанного цветового канала. Используй переключатель каналов.':undefined);
  if(i===17)hideLanguages17();
 }
-return {attach:c=>ctx=c,add,hintMarkup:hintMarkup70,blindLabels17}
+if(window.OS70?.show){const show70=window.OS70.show;window.OS70.show=function(...args){restoreLanguageGuide17();return show70.apply(this,args)}}
+return {attach:c=>ctx=c,add,hintMarkup:hintMarkup70,blindLabels17,restoreLanguageGuide17}
 })();
