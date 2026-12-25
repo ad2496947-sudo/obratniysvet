@@ -67,8 +67,10 @@ function setup(n,d){
  case 'basement':basement(n,d);break;
  case 'patience':patience(n,d);break;
  case 'bb84':{panel('<table class="ostable"><tr><th>Отправитель</th><th>Получатель</th><th>Бит</th></tr>'+[['+','+',1],['×','+',0],['×','×',0],['+','×',1],['+','+',1],['×','×',1],['×','+',1],['+','+',0]].map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</table>');break}
- case 'gost':panel('<div class="oscard"><b>А: блок 128 бит</b><p>1. Магма<br>2. Кузнечик<br>3. Стрибог</p></div><div class="oscard"><b>Б: блок 64 бита</b><p>1. Стрибог<br>2. Кузнечик<br>3. Магма</p></div><div class="oscard"><b>В: подпись</b><p>1. ГОСТ Р 34.10-2012<br>2. ГОСТ Р 34.11-2012<br>3. ГОСТ Р 34.12-2015</p></div><p class="tiny">Эта сборка проверяет знание стандартов. Полные криптографические задания ГОСТ будут нужны для релиза.</p>');break;
+ case 'gost':panel('<style>#gost62{--cardw:min(78%,320px);position:relative;min-height:max(510px,70vh);width:100%;overflow:hidden;border:1px solid #536e84;background:radial-gradient(ellipse at center,#1d3746,#081622);margin:14px 0}#gost62 .oscard{position:absolute;width:var(--cardw);box-sizing:border-box;margin:0!important;left:0;animation:gost62A 10s ease-in-out infinite alternate;will-change:left,top}#gost62 .oscard:nth-child(2){animation-name:gost62B;animation-duration:12s;animation-delay:-4s}#gost62 .oscard:nth-child(3){animation-name:gost62C;animation-duration:14s;animation-delay:-7s}@keyframes gost62A{0%{left:2%;top:3%}50%{left:calc((100% - var(--cardw))/2);top:7%}100%{left:calc(98% - var(--cardw));top:3%}}@keyframes gost62B{0%{left:calc(98% - var(--cardw));top:35%}50%{left:calc((100% - var(--cardw))/2);top:39%}100%{left:2%;top:33%}}@keyframes gost62C{0%{left:2%;top:65%}50%{left:calc((100% - var(--cardw))/2);top:70%}100%{left:calc(98% - var(--cardw));top:65%}}@media(max-width:500px){#gost62{min-height:560px;--cardw:82%}}@media(prefers-reduced-motion:reduce){#gost62{min-height:0;padding:8px}#gost62 .oscard{position:relative;animation:none;width:auto;margin:8px 0!important;left:auto;top:auto}}</style><div id="gost62"><div class="oscard"><b>А: блок 128 бит</b><p>1. Магма<br>2. Кузнечик<br>3. Стрибог</p></div><div class="oscard"><b>Б: блок 64 бита</b><p>1. Стрибог<br>2. Кузнечик<br>3. Магма</p></div><div class="oscard"><b>В: подпись</b><p>1. ГОСТ Р 34.10-2012<br>2. ГОСТ Р 34.11-2012<br>3. ГОСТ Р 34.12-2015</p></div></div><p class="tiny">Эта сборка проверяет знание стандартов. Полные криптографические задания ГОСТ будут нужны для релиза.</p>');break;
  case 'error64':panel('<div class="oserror"><h2>ERROR 64</h2><pre>'+esc(d.clue)+'</pre><p>Recovered blocks: 0/1</p></div>');break;
+ case 'crypto312':cryptoLab63(n,d);break;
+ case 'caesar-multi':caesarMulti65(d);break;
  case 'caesar':{const abc='АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ';let cipher=Array.from('СВЕТ',x=>abc[(abc.indexOf(x)+2)%abc.length]).reverse().join('');panel('<pre dir="ltr" class="osclue">'+cipher+'</pre><p>Отметки: <b>Д О К</b></p>');break}
  case 'vault312':vault(n,d,1);break;
  case 'calls':{panel('<p>Контрольная строка SAS: <b>H7Q2</b></p>'+[['A','Q1W3','прямой','9153'],['B','H7Q2','обратный','2714'],['C','X8P9','обратный','8888'],['D','L6Z1','прямой','1342']].map(([i,s,dir,t])=>'<div class="oscard"><b>Звонок '+i+' / '+s+'</b><p>'+dir+': '+t+'</p></div>').join('')+audioFiles(d));break}
@@ -76,6 +78,26 @@ function setup(n,d){
  case 'final':panel(clue(d)+'<button id="decode-final" type="button">Декодировать Base64</button><div id="decode-final-result" role="status"></div><p class="tiny">Серверное подтверждение и Discord будут отдельной интеграцией; не размещай секреты в публичном репозитории.</p>');q('decode-final').onclick=()=>{try{q('decode-final-result').textContent=atob(d.clue);q('osanswer').focus()}catch{q('decode-final-result').textContent='Ошибка чтения.'}};break;
  }
 }
+function cryptoLab63(n,d){
+ const abc='ABCDEFGHIJKLMNOPQRSTUVWXYZ',v=c=>abc.indexOf(c)+1;
+ const decode=r=>[Array.from(r[0],x=>abc[(abc.indexOf(x)+25)%26]).join(''),Array.from(r[1],x=>abc[25-abc.indexOf(x)]).join(''),atob(r[2])];
+ const valid=([a,b,c])=>[a,b,c].every(x=>/^[A-Z]{3}$/.test(x))&&[a,b,c].map(x=>[...x].reduce((z,y)=>z+v(y),0)).join(',')==='41,17,54'&&a[1]===b[2]&&v(c[2])-v(a[0])===3&&v(c[0])-v(b[0])===10;
+ let selected=-1;
+ panel('<style>.c63grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:7px;max-height:520px;overflow:auto;padding:8px;border:1px solid #4d7186}.c63card{margin:0!important;min-width:0!important;padding:8px!important;color:#d4e5f0!important;text-align:left;background:#102433!important;border:1px solid #52687a!important}.c63card[aria-pressed=true]{border:2px solid #8ce9ce!important;background:#194743!important}.c63card code{display:block;font:600 13px monospace;letter-spacing:1px;margin-top:6px;color:#dfc999}.c63wide.c63-expanded{position:fixed;inset:10px;z-index:10000;background:#081624;padding:15px;overflow:auto;border:1px solid #78a7bd}.c63-expanded .c63grid{max-height:75vh;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}</style><section class="c63wide" id="c63wide"><div class="oscard"><h3>Контрольная запись · C / A / B64</h3><p>Для всех трёх уже расшифрованных слов используй A=1, B=2, …, Z=26.</p><ol><li>Сумма букв первого слова — 41.</li><li>Сумма букв второго — 17.</li><li>Сумма букв третьего — 54.</li><li>Вторая буква первого совпадает с третьей буквой второго.</li><li>Последняя буква третьего на 3 больше первой буквы первого.</li><li>Первая буква третьего на 10 больше первой буквы второго.</li></ol><button id="c63expand" type="button">Развернуть поле</button><div id="c63status" role="status">Выбери одну запись.</div></div><div class="c63grid" id="c63grid">'+d.records.map((r,i)=>'<button type="button" class="c63card" data-c63="'+i+'" aria-pressed="false"><b>Запись '+String(i+1).padStart(3,'0')+'</b><code>'+r.map(esc).join(' · ')+'</code></button>').join('')+'</div></section>');
+ const root=q('c63wide');q('c63grid').onclick=e=>{const b=e.target.closest('[data-c63]');if(!b)return;selected=+b.dataset.c63;q('c63grid').querySelectorAll('[data-c63]').forEach(x=>x.setAttribute('aria-pressed',String(+x.dataset.c63===selected)));q('c63status').textContent='Выбрана запись '+String(selected+1).padStart(3,'0')};
+ q('c63expand').onclick=()=>{const open=!root.classList.contains('c63-expanded');root.classList.toggle('c63-expanded',open);q('c63expand').textContent=open?'Свернуть поле':'Развернуть поле'};
+ dispose=()=>root.classList.remove('c63-expanded');
+ form(n,d,async a=>selected>=0&&valid(decode(d.records[selected]))&&norm(a)===decode(d.records[selected]).join('')&&await digest(norm(a))===d.hash);
+}
+
+function caesarMulti65(d){
+ const abc='АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ',cipher=Array.from('СВЕТ',x=>abc[(abc.indexOf(x)+2)%abc.length]).reverse().join(''),cells=row=>row.map(c=>'<td>'+esc(c)+'</td>').join('');
+ const poly='<table class="ostable"><thead><tr><th>↓ / →</th>'+Array.from({length:8},(_,i)=>'<th>'+(i+1)+'</th>').join('')+'</tr></thead><tbody>'+Array.from({length:4},(_,i)=>'<tr><th>'+(i+1)+'</th>'+cells([...abc.slice(i*8,i*8+8)])+'</tr>').join('')+'</tbody></table>';
+ const vig='<div class="scroll"><table class="ostable"><thead><tr><th>Индекс</th>'+Array.from({length:32},(_,i)=>'<th>'+i+'</th>').join('')+'</tr></thead><tbody><tr><th>Буква</th>'+cells([...abc])+'</tr></tbody></table></div><table class="ostable"><tr><th>Шифртекст</th>'+cells([...d.vigenere])+'</tr><tr><th>Ключ</th>'+cells([...d.key])+'</tr></table>';
+ const trans='<table class="ostable"><tr><th>№</th>'+d.columns.map(v=>'<th>'+v+'</th>').join('')+'</tr>'+d.grid.map((r,i)=>'<tr><th>'+(i+1)+'</th>'+cells(r)+'</tr>').join('')+'</table>';
+ panel('<div class="oscard"><h3>Обратный Цезарь</h3><pre dir="ltr" class="osclue">'+cipher+'</pre><p>Отметки: <b>Д О К</b></p></div><div class="oscard"><h3>I · Полибий</h3><p>Первая цифра — строка, вторая — столбец.</p>'+poly+'<p class="osclue">'+esc(d.poly.join(' · '))+'</p></div><div class="oscard"><h3>II · Виженер</h3><p>Из индекса каждой шифрованной буквы вычитай индекс соответствующей буквы ключа. Отрицательный результат оберни по модулю 32.</p>'+vig+'</div><div class="oscard"><h3>III · Перестановка</h3><p>Восстанови порядок столбцов по номерам и читай строки слева направо.</p>'+trans+'</div>');
+}
+
 function recordingPuzzle(n,d){
  const name=d.audio[0],path='assets/'+name,src=window.os70Asset?window.os70Asset(path):path;
  const player='<p><audio id="puzzleRecording" controls preload="metadata" style="width:100%" src="'+esc(src)+'"></audio></p><p><a class="osbutton" download="'+esc(name)+'" href="'+esc(src)+'">Скачать WAV</a></p>';
@@ -93,7 +115,6 @@ function recordingPuzzle(n,d){
   dispose=()=>{const p=q('puzzleRecording');if(p)p.pause?.()};
  }
 }
-
 function frequency44(n,d){
  const freq=[{hz:800000,label:'0,8 МГц',kind:'Электромагнитный'},{hz:400000,label:'400 кГц',kind:'Электромагнитный'},{hz:1200000,label:'1,2 МГц',kind:'Электромагнитный'},{hz:800,label:'800 Гц',kind:'Механический'},{hz:2000,label:'2 кГц',kind:'Акустический'},{hz:8000000,label:'8 МГц',kind:'Высокочастотный'},{hz:80,label:'80 Гц',kind:'Низкочастотный'},{hz:80000,label:'80 кГц',kind:'Ультразвуковой'}];
  const mods=[100,125,160,200,250,400],amps=[25,30,37.5,50,62.5,75],phases=[0,90,180,270];
