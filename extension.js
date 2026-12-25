@@ -14,7 +14,7 @@ function answerForm(){return '<form id="osform"><label>Ответ<input id="osan
 function panel(html){q('osbody').innerHTML=html}
 function say(t){const a=q('osreply');if(a)a.textContent=t}
 function clue(d){return d.clue?'<pre class="osclue">'+esc(d.clue)+'</pre>':''}
-function hints(d){return window.OS70Extras?.hintMarkup?.(d.id)||''}
+function hints(d){return d.noHint?'':window.OS70Extras?.hintMarkup?.(d.id)||''}
 function linkrow(d){return (d.links||[]).map(([name,url])=>'<p><a target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+esc(name)+'</a></p>').join('')}
 function complete(n,answer){const prev=st().sol[n];if(prev)return;st().sol[n]=String(answer);ctx.save();ctx.show(n,false);}
 function form(n,d,validator){q('osform').onsubmit=async e=>{e.preventDefault();try{const a=q('osanswer').value;let good=validator?await validator(a):await digest(norm(a))===d.hash;if(!good){say('Ключ не принят. Проверь порядок и данные.');return}complete(n,a)}catch(e){say('Ошибка проверки. Повтори попытку.');console.error(e)}}}
@@ -54,6 +54,7 @@ function setup(n,d){
  case 'aes':setupAES40(n,d);break;
  case 'pixels':pixelPuzzle41(n,d);break;
  case 'frequency':frequency44(n,d);break;
+ case 'recording':recordingPuzzle(n,d);break;
  case 'audio':panel(clue(d)+audioFiles(d));break;
  case 'download':panel('<a class="osbutton" download href="'+esc(d.file)+'">Скачать повреждённый архив</a>');break;
  case 'pgp':{panel('<p><a href="assets/level47-public.asc" download>Открытый ключ OpenPGP</a></p>'+[1,2,3].map(x=>'<p><a href="assets/level47-'+x+'.asc" download>Сообщение '+x+'</a></p>').join('')+'<p>Проверка подписи: <code>gpg --import level47-public.asc</code>, затем <code>gpg --verify level47-N.asc</code> (замени N на каждый номер 1, 2, 3).</p><label>Номер подлинного сообщения<select id="pgpselect"><option value="">Выбери</option><option>1</option><option>2</option><option>3</option></select></label><div id="pgpwait" role="status"></div>');let t=null,ready=false;q('pgpselect').onchange=()=>{clearInterval(t);let k=6;ready=false;t=setInterval(()=>{if(!q('pgpwait'))return clearInterval(t);q('pgpwait').textContent=k>0?'Ожидание '+k+' с':'Можно ввести код';if(k--<=0){ready=true;clearInterval(t)}},1000)};dispose=()=>clearInterval(t);form(n,d,async a=>ready&&q('pgpselect').value==='2'&&await digest(norm(a))===d.hash);break}
@@ -74,6 +75,13 @@ function setup(n,d){
  case 'final':panel(clue(d)+'<button id="decode-final" type="button">Декодировать Base64</button><div id="decode-final-result" role="status"></div><p class="tiny">Серверное подтверждение и Discord будут отдельной интеграцией; не размещай секреты в публичном репозитории.</p>');q('decode-final').onclick=()=>{try{q('decode-final-result').textContent=atob(d.clue);q('osanswer').focus()}catch{q('decode-final-result').textContent='Ошибка чтения.'}};break;
  }
 }
+function recordingPuzzle(n,d){
+ const name=d.audio[0],path='assets/'+name,src=window.os70Asset?window.os70Asset(path):path;
+ panel('<div class="oscard"><b>Перехваченная запись · '+esc(name)+'</b><p><audio id="puzzleRecording" controls preload="metadata" style="width:100%" src="'+esc(src)+'"></audio></p><p><a class="osbutton" download="'+esc(name)+'" href="'+esc(src)+'">Скачать WAV</a></p><p class="tiny">Звук включается только вручную. Громкость можно изменить в плеере.</p></div>');
+ q('puzzleRecording').volume=.75;
+ dispose=()=>{const p=q('puzzleRecording');if(p)p.pause?.()};
+}
+
 function frequency44(n,d){
  const freq=[{hz:800000,label:'0,8 МГц',kind:'Электромагнитный'},{hz:400000,label:'400 кГц',kind:'Электромагнитный'},{hz:1200000,label:'1,2 МГц',kind:'Электромагнитный'},{hz:800,label:'800 Гц',kind:'Механический'},{hz:2000,label:'2 кГц',kind:'Акустический'},{hz:8000000,label:'8 МГц',kind:'Высокочастотный'},{hz:80,label:'80 Гц',kind:'Низкочастотный'},{hz:80000,label:'80 кГц',kind:'Ультразвуковой'}];
  const mods=[100,125,160,200,250,400],amps=[25,30,37.5,50,62.5,75],phases=[0,90,180,270];
