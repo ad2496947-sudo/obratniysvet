@@ -77,9 +77,20 @@ function setup(n,d){
 }
 function recordingPuzzle(n,d){
  const name=d.audio[0],path='assets/'+name,src=window.os70Asset?window.os70Asset(path):path;
- panel('<div class="oscard"><b>Перехваченная запись · '+esc(name)+'</b><p><audio id="puzzleRecording" controls preload="metadata" style="width:100%" src="'+esc(src)+'"></audio></p><p><a class="osbutton" download="'+esc(name)+'" href="'+esc(src)+'">Скачать WAV</a></p><p class="tiny">Звук включается только вручную. Громкость можно изменить в плеере.</p></div>');
- q('puzzleRecording').volume=.75;
- dispose=()=>{const p=q('puzzleRecording');if(p)p.pause?.()};
+ const player='<p><audio id="puzzleRecording" controls preload="metadata" style="width:100%" src="'+esc(src)+'"></audio></p><p><a class="osbutton" download="'+esc(name)+'" href="'+esc(src)+'">Скачать WAV</a></p>';
+ if(n===46){
+  panel('<style>.call46-phone{max-width:380px;margin:12px auto;padding:18px;border:2px solid #6b8394;border-radius:26px;background:#071821;box-shadow:0 12px 30px #0006}.call46-screen{border:1px solid #456075;border-radius:12px;padding:20px;text-align:center;background:#132733}.call46-number{display:block;width:100%;margin:12px 0;font:700 28px monospace;letter-spacing:4px;color:#99edcb!important}.call46-actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}.call46-actions button{margin:0}.call46-label{font-size:.76em;letter-spacing:.15em;color:#9eb5bf}</style><div class="call46-phone"><div class="call46-screen"><div class="call46-label">СТАНЦИЯ ЛН · ВНУТРЕННЯЯ ЛИНИЯ</div><button id="call46Number" class="call46-number" type="button" aria-expanded="false">046</button><div id="call46Status" role="status">Нажми на номер, чтобы открыть телефон.</div><div id="call46Controls" hidden><div class="call46-actions"><button type="button" id="call46Dial" class="primary">☎ Позвонить</button><button type="button" id="call46End">Завершить</button></div>'+player+'</div></div><p class="tiny">Виртуальный телефон игры. Вызов не отправляется в реальную телефонную сеть.</p></div>');
+  const p=q('puzzleRecording'),controls=q('call46Controls'),status=q('call46Status'),number=q('call46Number');p.volume=.75;
+  number.onclick=()=>{controls.hidden=false;number.setAttribute('aria-expanded','true');status.textContent='Линия открыта. Нажми «Позвонить».'};
+  q('call46Dial').onclick=()=>{p.currentTime=0;status.textContent='Связь установлена · перехват сигнала';try{const promise=p.play?.();promise?.catch(()=>{status.textContent='Нажми кнопку воспроизведения в плеере.'})}catch{status.textContent='Нажми кнопку воспроизведения в плеере.'}};
+  q('call46End').onclick=()=>{p.pause?.();p.currentTime=0;status.textContent='Связь завершена';};
+  p.onended=()=>{status.textContent='Запись завершена. Можно повторить вызов.'};
+  dispose=()=>{p.pause?.();p.onended=null};
+ }else{
+  panel('<div class="oscard"><b>Перехваченная запись · '+esc(name)+'</b>'+player+'<p class="tiny">Звук включается только вручную. Громкость можно изменить в плеере.</p></div>');
+  q('puzzleRecording').volume=.75;
+  dispose=()=>{const p=q('puzzleRecording');if(p)p.pause?.()};
+ }
 }
 
 function frequency44(n,d){
