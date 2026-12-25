@@ -1,1 +1,1 @@
-window.OS70_LEVELS=window.OS70_LEVELS||{};window.OS70_LEVELS[21]={"id":21,"title":"Исходная вахта 21","description":"Исходный уровень без изменений.","prompt":"","kind":"legacy"};
+window.OS70_LEVELS=window.OS70_LEVELS||{};window.OS70_LEVELS[21]={"id":21,"title":"Крылья 3301 · Координаты","description":"Шестьдесят четыре числовых направления, два открывают следующий этап, четыре повреждены.","prompt":"","kind":"legacy"};
